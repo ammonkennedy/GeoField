@@ -69,7 +69,7 @@ export function ImportSampleData({ projectId }: { projectId: string | number }) 
       <DialogContent className="max-h-[85dvh] overflow-y-auto">
         <DialogHeader><DialogTitle>Import Data</DialogTitle></DialogHeader>
         <p className="text-sm text-muted-foreground">Choose a worksheet, check its column mappings, then import each row as a new sample into this project. Unmatched parameters become custom fields. Existing samples are never overwritten.</p>
-        <p className="text-xs text-muted-foreground">Use separate Date (YYYY-MM-DD) and Time (HH:mm, 24-hour) columns, with both filled when a timestamp is provided. Spreadsheet cell values are imported; embedded pictures, attachments and formatting are not. For mixed sample types, map a Sample Type column or import each type separately.</p>
+        <p className="text-xs text-muted-foreground">For WGS84 UTM, include Zone (1–60), Easting, Northing and Hemisphere (N or S). Use separate Date (YYYY-MM-DD) and Time (HH:mm, 24-hour) columns, with both filled when a timestamp is provided. Spreadsheet cell values are imported; embedded pictures, attachments and formatting are not. For mixed sample types, map a Sample Type column or import each type separately.</p>
         <input aria-label="Excel spreadsheet" type="file" accept=".xlsx,.xls,.csv" disabled={busy} onChange={event => { void readFile(event.target.files?.[0]); event.target.value = ''; }} />
         {busy && <p role="status">Reading spreadsheet…</p>}
         {error && <p role="alert" className="text-destructive">{error}</p>}

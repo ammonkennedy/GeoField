@@ -267,3 +267,11 @@ checks or scan the entire repository merely to start a new conversation.
 - Sample exports across all five types now have Collection Date and Collection Time (24-hour HH:mm), and measurement exports have Date and Time. Old combined-column preferences expand in place, retaining enabled/order settings. Both normal/transposed layouts supported; stored timestamps, automatic capture and on-screen editors unchanged.
 - Sample importer recognizes separate date/time headers and recombines validated values into existing collectionDate. Supports native Excel date cells/time fractions, midnight, and legacy combined columns; rejects conflicting mappings and partial/invalid timestamps with row errors. Separate inputs use YYYY-MM-DD and HH:mm; no guessed dates/times.
 - All 31 focused import/export/default/date tests, app typecheck and build passed. Native bundles refreshed; no phone install. Website publishing follows this entry.
+
+## Dec 1 — Date/time website update verified
+- Amplify deployment 226 for ff75e36 completed BUILD/DEPLOY/VERIFY SUCCEED. Both public domains return HTTP 200 and serve index-qCv3St6a.js containing separate Collection Time/importTime mappings, validation and legacy combined-column support. No real-account import/export or physical-phone test performed. Native bundles were refreshed before publishing; phone installation still required.
+
+## Dec 1 — Imported UTM coordinates
+- Found UTM import fields never generated fields.location, while SampleUTMEditor/map rely on GPS location. Added WGS84 UTM→GPS conversion with explicit hemisphere, completeness/range checks and GPS/UTM disagreement rejection (>20m). Added common Easting/Northing headers including exported (mE)/(mN) and thousands-separated values.
+- Existing samples without location can recover complete unambiguous UTM fields (including recognized custom labels) when opened in the editor; Update persists derived location. Existing GPS and source UTM/custom values are untouched. Missing hemisphere is not inferred from ambiguous latitude-band letters.
+- Ten import/date regression tests plus the added recovery test passed; app typecheck/build passed. Native bundles refreshed; no physical-device installation/testing. Website publishing follows.

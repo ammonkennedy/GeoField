@@ -1,3 +1,4 @@
+import { recoverImportedUTM } from "@/lib/import-utm";
 import { loadTemplates, saveTemplate } from "@/lib/sample-sheet-defaults";
 import { useAccountPreferencesRevision } from "@/hooks/use-account-preferences";
 import { useBackNavigation } from "@/hooks/use-back-navigation";
@@ -275,7 +276,7 @@ export default function SampleEntry() {
       sampleId: queued.payload.sampleId,
       folderId: queued.payload.folderId ? String(queued.payload.folderId) : '',
       notes: queued.payload.notes || '',
-      fields: { ...fields, photo: undefined, media: undefined, customParams: undefined },
+      fields: { ...recoverImportedUTM(fields), photo: undefined, media: undefined, customParams: undefined },
     });
     if (Array.isArray(fields.customParams)) {
       setCustomParams(restoreCustomParameterIds(fields.customParams, loadTemplates()[queued.payload.sampleType as SampleTypeId]));
@@ -299,7 +300,7 @@ export default function SampleEntry() {
         sampleId: existingSample.sampleId,
         folderId: existingSample.folderId ? String(existingSample.folderId) : '',
         notes: existingSample.notes || '',
-        fields: { ...fields, photo: undefined, media: undefined, customParams: undefined },
+        fields: { ...recoverImportedUTM(fields), photo: undefined, media: undefined, customParams: undefined },
       });
     }
   }, [existingSample, isEdit, isOfflineEdit, reset]);

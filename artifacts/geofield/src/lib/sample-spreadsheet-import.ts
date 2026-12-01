@@ -1,3 +1,4 @@
+import { importedUTMLocation } from "./import-utm.ts";
 import { combineSpreadsheetDateTime } from "./spreadsheet-date-time.ts";
 import * as XLSX from 'xlsx';
 import { FIELD_LABELS, sampleFieldApplies } from './export-config.ts';
@@ -13,6 +14,10 @@ export const IMPORT_FIELDS: Record<string, string> = {
 };
 export function guessImportField(header: string) {
   const name = normalize(header);
+  if (['easting', 'eastingm', 'eastingme', 'utmeasting', 'utmeastingm', 'utmeastingme'].includes(name)) return 'utmEasting';
+  if (['northing', 'northingm', 'northingmn', 'utmnorthing', 'utmnorthingm', 'utmnorthingmn'].includes(name)) return 'utmNorthing';
+  if (['zone', 'utmzone'].includes(name)) return 'utmZone';
+  if (['hemisphere', 'utmhemisphere'].includes(name)) return 'utmHemisphere';
   if (['sampleid', 'sampleidlabel', 'samplename', 'name'].includes(name)) return 'sampleId';
   if (['notes', 'fieldnotes'].includes(name)) return 'notes';
   if (['date', 'collectiondate', 'sampledate'].includes(name)) return 'importDate';
@@ -71,6 +76,12 @@ export function buildImportedSamples(rows: string[][], headerIndex: number, mapp
         errors.push(`Row ${index + 1}: map either GPS Location or latitude/longitude, not both.`); continue;
       }
       fields.location = `${lat}, ${lon}`;
+    }
+    try {
+      const location = importedUTMLocation(fields);
+      if (location) fields.location = location;
+    } catch (error) {
+      errors.push(`Row ${index + 1}: ${error instanceof Error ? error.message : error}`); continue;
     }
     const date = valueFor('importDate'), time = valueFor('importTime');
     if (date || time) {
