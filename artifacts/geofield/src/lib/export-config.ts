@@ -1,3 +1,4 @@
+import { spreadsheetDateTime, separateDateColumns } from "./spreadsheet-date-time.ts";
 import { getCustomParameters } from "./custom-parameters.ts";
 import { normalizedParameterLabel, normalizedCustomExportKey } from "./export-parameter-names.ts";
 import { readAccountPreference, writeAccountPreference } from "./account-preferences.ts";
@@ -66,7 +67,8 @@ export const ZEBRA_COLOR_PRESETS = [
 
 /* ── Field label map ────────────────────────────────────────────────────── */
 export const FIELD_LABELS: Record<string, string> = {
-  collectionDate: "Collection Date & Time",
+  collectionDate: "Collection Date",
+  collectionTime: "Collection Time",
   location: "GPS Location",
   waterSource: "Water Source",
   temperature: "Water Temp (°C)",
@@ -119,7 +121,8 @@ export const STRIKE_DIP_COLUMNS: ExportColumn[] = [
   { key: "elevation", label: "Elevation (m)", enabled: true, defaultWidth: 16 },
   { key: "elevationAccuracy", label: "Elevation Accuracy (m)", enabled: false, defaultWidth: 22 },
   { key: "gpsAccuracy", label: "GPS Accuracy (m)", enabled: false, defaultWidth: 16 },
-  { key: "date",        label: "Date & Time",      enabled: true,  defaultWidth: 18 },
+  { key: "date",        label: "Date",      enabled: true,  defaultWidth: 18 },
+  { key: "time", label: "Time", enabled: true, defaultWidth: 12 },
   { key: "notes",       label: "Field Notes",            enabled: true,  defaultWidth: 40 },
 ];
 
@@ -207,7 +210,7 @@ export function getSampleColumns(samples: Sample[]): ExportColumn[] {
     enabled: true,
     defaultWidth: 18,
   }));
-  return [...SAMPLE_FIXED_COLUMNS, ...dynamic, ...customParameterColumns.values()];
+  return separateDateColumns([...SAMPLE_FIXED_COLUMNS, ...dynamic, ...customParameterColumns.values()]);
 }
 
 export function sampleToDataRow(sample: Sample, folderName: string): Record<string, any> {
@@ -227,6 +230,11 @@ export function sampleToDataRow(sample: Sample, folderName: string): Record<stri
     if (!sampleFieldApplies(sample.sampleType, key)) return;
     row[`field_${key}`] = exportCellValue(value);
   });
+  if (fields.collectionDate != null) {
+    const parts = spreadsheetDateTime(fields.collectionDate);
+    row.field_collectionDate = parts.date;
+    row.field_collectionTime = parts.time;
+  }
   if (fields.elevation == null && fields.altitude != null) row.field_elevation = exportCellValue(fields.altitude);
   const occurrences = new Map<string, number>();
   getCustomParameters(fields, sample.sampleType).forEach(({ label, value }) => {
@@ -264,7 +272,8 @@ export function strikeDipToDataRow(
     elevation: measurement.elevation ?? "",
     elevationAccuracy: measurement.elevationAccuracy ?? "",
     gpsAccuracy: typeof measurement.gpsAccuracy === "number" ? Number(measurement.gpsAccuracy.toFixed(1)) : "",
-    date: measurement.date,
+    date: spreadsheetDateTime(measurement.date).date,
+    time: spreadsheetDateTime(measurement.date).time,
     notes: measurement.notes,
   };
 }
@@ -275,7 +284,7 @@ export function buildStyledWorksheet(
   dataRows: Record<string, any>[],
   config: ExportFormatConfig
 ): XLSX.WorkSheet {
-  const enabled = columns.filter((c) => c.enabled);
+  const enabled = separateDateColumns(columns).filter((c) => c.enabled);
   const customRows = config.customRows || [];
   const customRowCount = customRows.length;
   const isTransposed = config.orientation === "transposed";
@@ -432,7 +441,7 @@ export function loadColumnPrefs(key: string, defaults: ExportColumn[]): ExportCo
   try {
     const raw = readAccountPreference<ExportColumn[]>(`export-columns:${key}`);
     if (!raw) return defaults;
-    const saved: ExportColumn[] = raw;
+    const saved: ExportColumn[] = separateDateColumns(raw);
     const defaultMap = new Map(defaults.map((d) => [d.key, d]));
     const savedKeys = new Set(saved.map((c) => c.key));
     const merged: ExportColumn[] = saved

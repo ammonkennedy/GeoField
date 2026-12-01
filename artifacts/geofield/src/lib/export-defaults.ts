@@ -1,3 +1,4 @@
+import { separateDateColumns } from "./spreadsheet-date-time.ts";
 import { normalizedCustomExportKey } from "./export-parameter-names.ts";
 import type { ExportColumn, ExportCustomRow, ExportFormatConfig } from "./export-config";
 import { readAccountPreference, writeAccountPreference } from "./account-preferences.ts";
@@ -18,7 +19,7 @@ export function saveExportDefault(value: ExportDefault) {
 /** Keep saved ordering and choices, omit absent fields, append newly discovered fields. */
 export function applyDefaultColumns(current: ExportColumn[], saved: ExportColumn[]): ExportColumn[] {
   const available = new Map(current.map(column => [column.key, column]));
-  const ordered = saved.flatMap(column => {
+  const ordered = separateDateColumns(saved).flatMap(column => {
     const normalized = normalizedCustomExportKey(column.key);
     const key = available.has(normalized) ? normalized : normalizedCustomExportKey(column.key, 'water');
     const original = available.get(key);

@@ -1,3 +1,4 @@
+import { combineSpreadsheetDateTime } from "./spreadsheet-date-time.ts";
 import * as XLSX from 'xlsx';
 import { FIELD_LABELS, sampleFieldApplies } from './export-config.ts';
 import type { QueuedSample } from './offline-queue.ts';
@@ -7,12 +8,16 @@ const normalize = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-
 export const IMPORT_FIELDS: Record<string, string> = {
   sampleId: 'Sample ID / Label', sampleType: 'Sample Type', notes: 'Field Notes', latitude: 'Latitude', longitude: 'Longitude',
   ...Object.fromEntries(Object.entries(FIELD_LABELS).filter(([key]) => Object.keys(IMPORT_TYPES).some(type => sampleFieldApplies(type, key)))),
+  importDate: 'Collection Date', importTime: 'Collection Time', collectionDate: 'Collection Date & Time (legacy)',
   utmZone: 'UTM Zone', utmEasting: 'UTM Easting', utmNorthing: 'UTM Northing', utmHemisphere: 'UTM Hemisphere',
 };
 export function guessImportField(header: string) {
   const name = normalize(header);
   if (['sampleid', 'sampleidlabel', 'samplename', 'name'].includes(name)) return 'sampleId';
   if (['notes', 'fieldnotes'].includes(name)) return 'notes';
+  if (['date', 'collectiondate', 'sampledate'].includes(name)) return 'importDate';
+  if (['time', 'collectiontime', 'sampletime'].includes(name)) return 'importTime';
+  if (['datetime', 'collectiondatetime'].includes(name)) return 'collectionDate';
   if (['project', 'dataset', 'folder'].includes(name)) return 'ignore';
   return Object.entries(IMPORT_FIELDS).find(([key, label]) => normalize(key) === name || normalize(label) === name)?.[0] ?? 'custom';
 }
@@ -52,7 +57,7 @@ export function buildImportedSamples(rows: string[][], headerIndex: number, mapp
     const customParams: { label: string; value: string }[] = [];
     mappings.forEach((key, column) => {
       const value = String(row[column] ?? '');
-      if (!value.trim() || key === 'ignore' || ['sampleId', 'sampleType', 'notes', 'latitude', 'longitude'].includes(key)) return;
+      if (!value.trim() || key === 'ignore' || ['sampleId', 'sampleType', 'notes', 'latitude', 'longitude', 'importDate', 'importTime'].includes(key)) return;
       if (key !== 'custom' && sampleFieldApplies(type, key)) fields[key] = value;
       else customParams.push({ label: String(headers[column] || `Column ${column + 1}`).trim(), value });
     });
@@ -66,6 +71,12 @@ export function buildImportedSamples(rows: string[][], headerIndex: number, mapp
         errors.push(`Row ${index + 1}: map either GPS Location or latitude/longitude, not both.`); continue;
       }
       fields.location = `${lat}, ${lon}`;
+    }
+    const date = valueFor('importDate'), time = valueFor('importTime');
+    if (date || time) {
+      if (fields.collectionDate) { errors.push(`Row ${index + 1}: use separate Date/Time or the legacy combined column, not both.`); continue; }
+      try { fields.collectionDate = combineSpreadsheetDateTime(date, time); }
+      catch (error) { errors.push(`Row ${index + 1}: ${error instanceof Error ? error.message : error}`); continue; }
     }
     if (customParams.length) fields.customParams = customParams;
     payloads.push({ sampleType: type, sampleId: valueFor('sampleId') || `Imported sample ${index + 1}`, folderId, notes: valueFor('notes'), fields });
