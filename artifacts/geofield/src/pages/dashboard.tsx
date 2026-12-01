@@ -1,3 +1,4 @@
+import { ImportSampleData } from "@/components/ImportSampleData";
 import { applyProjectContents, type ProjectDeletionMode } from "@/lib/project-deletion";
 import { editCloudDatasetOffline, markProjectDeleted } from "@/lib/local-datasets";
 import { formatDateTime24 } from "@/lib/date-time";
@@ -299,6 +300,7 @@ export default function Dashboard() {
                 <Upload className="w-4 h-4 mr-2" />
                 {importingProject ? "Importing…" : "Import Project"}
               </Button>}
+              {activeFolder && activeFolderId != null && <ImportSampleData key={String(activeFolderId)} projectId={activeFolderId} />}
               <Button className="rounded-full px-5 shadow-sm" onClick={() => setLocation(newSamplePath)}>
                 <Plus className="w-4 h-4 mr-2" />
                 New Sample

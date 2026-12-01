@@ -42,3 +42,24 @@ export function linePoints(records: { name: string; values: Record<string, unkno
     return x === undefined ? [] : [{ name: record.name, x, value: figureNumber(record.values[yKey]) ?? null }];
   }).sort((a, b) => a.x - b.x);
 }
+
+/** Sample SD (n−1) and linearly interpolated quartiles, matching box plots. */
+export function descriptiveStatistics(values: number[]) {
+  const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+  const n = sorted.length;
+  if (!n) return null;
+  const quantile = (p: number) => {
+    const index = (n - 1) * p, lower = Math.floor(index), fraction = index - lower;
+    return sorted[lower] * (1 - fraction) + (sorted[Math.ceil(index)] * fraction);
+  };
+  const scale = sorted.reduce((max, value) => Math.max(max, Math.abs(value)), 0) || 1;
+  const mean = sorted.reduce((sum, value) => sum + value / scale, 0) / n;
+  const variance = n > 1 ? sorted.reduce((sum, value) => sum + (value / scale - mean) ** 2, 0) / (n - 1) : null;
+  return {
+    min: sorted[0], max: sorted[n - 1], avg: mean * scale, n,
+    median: quantile(.5),
+    sd: variance === null ? null : Math.sqrt(variance) * scale,
+    range: sorted[n - 1] - sorted[0],
+    iqr: quantile(.75) - quantile(.25),
+  };
+}

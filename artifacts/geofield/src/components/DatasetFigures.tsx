@@ -1,4 +1,4 @@
-import { histogram, correlation, linePoints } from "@/lib/figure-statistics";
+import { histogram, correlation, linePoints, descriptiveStatistics } from "@/lib/figure-statistics";
 import { sampleFigureFields, figureParameters, figureNumber } from "@/lib/sample-figures";
 import { measurementFigureRecords } from "@/lib/measurement-figures";
 import type { StrikeDipMeasurement } from "@/lib/strike-dip-measurements";
@@ -415,7 +415,7 @@ export function DatasetFigures({ samples: sampleRecords, measurements = [], data
     const W = Math.round(svg.viewBox.baseVal.width || svg.width.baseVal.value);
     const H = Math.round(svg.viewBox.baseVal.height || svg.height.baseVal.value);
     const PAD = 16;
-    const HEADER = 88;
+    const HEADER = 110;
 
     const canvas = document.createElement("canvas");
     canvas.width  = (W + PAD * 2) * scale;
@@ -441,14 +441,15 @@ export function DatasetFigures({ samples: sampleRecords, measurements = [], data
     if (stats) {
       const statsStr = `Min: ${stats.min}  Avg: ${stats.avg}  Max: ${stats.max}  n=${stats.n}`;
       ctx.fillText(statsStr, PAD, 67, W);
+      ctx.fillText(`Median: ${stats.median}  Sample SD: ${stats.sd}  Range: ${stats.range}  IQR: ${stats.iqr}`, PAD, 86, W);
     }
 
     // Thin divider line
     ctx.strokeStyle = "#e5e7eb";
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(PAD, 76);
-    ctx.lineTo(W + PAD, 76);
+    ctx.moveTo(PAD, 98);
+    ctx.lineTo(W + PAD, 98);
     ctx.stroke();
 
     // Serialize the SVG with proper dimensions so the browser renders it at full size
@@ -498,13 +499,12 @@ export function DatasetFigures({ samples: sampleRecords, measurements = [], data
 
   const stats = useMemo(() => {
     if (chartType === "correlation" || !plottedData.length || ["strike", "azimuth"].includes(selectedParam)) return null;
-    const vals = plottedData.map((d: any) => d.value);
-    const avg = vals.reduce((s: number, v: number) => s + v, 0) / vals.length;
+    const summary = descriptiveStatistics(plottedData.map((d: any) => d.value));
+    if (!summary) return null;
+    const format = (value: number | null) => value === null || !Number.isFinite(value) ? "—" : value.toFixed(3);
     return {
-      min: Math.min(...vals).toFixed(3),
-      max: Math.max(...vals).toFixed(3),
-      avg: avg.toFixed(3),
-      n: vals.length,
+      min: format(summary.min), max: format(summary.max), avg: format(summary.avg), n: summary.n,
+      median: format(summary.median), sd: format(summary.sd), range: format(summary.range), iqr: format(summary.iqr),
     };
   }, [plottedData, selectedParam, chartType]);
 
@@ -634,11 +634,15 @@ export function DatasetFigures({ samples: sampleRecords, measurements = [], data
                           {chartType === "histogram" ? "Label counts" : "Label points"}
                         </label>}
                         {stats && (
-                          <div className="flex gap-4 text-center text-xs">
+                          <div className="grid grid-cols-4 gap-x-4 gap-y-2 text-center text-xs">
                             <div><p className="text-muted-foreground">Min</p><p className="font-semibold">{stats.min}</p></div>
                             <div><p className="text-muted-foreground">Avg</p><p className="font-semibold">{stats.avg}</p></div>
                             <div><p className="text-muted-foreground">Max</p><p className="font-semibold">{stats.max}</p></div>
                             <div><p className="text-muted-foreground">n</p><p className="font-semibold">{stats.n}</p></div>
+                            <div title="Middle value"><p className="text-muted-foreground">Median</p><p className="font-semibold">{stats.median}</p></div>
+                            <div title="Sample standard deviation; requires at least two readings"><p className="text-muted-foreground">Sample SD</p><p className="font-semibold">{stats.sd}</p></div>
+                            <div title="Maximum minus minimum"><p className="text-muted-foreground">Range</p><p className="font-semibold">{stats.range}</p></div>
+                            <div title="Interquartile range: 75th minus 25th percentile"><p className="text-muted-foreground">IQR</p><p className="font-semibold">{stats.iqr}</p></div>
                           </div>
                         )}
                         <Button

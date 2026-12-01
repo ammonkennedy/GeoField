@@ -58,7 +58,11 @@ export const WaterFields = ({ register, order, onOrderChange, extraFields }: any
       <select id="waterSource" className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm" {...register("fields.waterSource")}>
         <option value="">Select water source...</option>
         <option value="Groundwater">Groundwater</option>
-        <option value="Surface water">Surface water</option>
+        {/* Preserve legacy saved values without offering the broad category for new samples. */}
+        <option value="Surface water" hidden>Surface water</option>
+        {["Snow", "Ice", "Stream", "Spring", "River", "Lake", "Pond", "Reservoir", "Wetland", "Ocean / Seawater", "Other"].map(source => (
+          <option key={source} value={source}>{source}</option>
+        ))}
       </select>
     </div>
     <div key="temperature" className="space-y-2"><Label>Water Temp (°C)</Label><ParameterInput register={register} name="fields.temperature" /></div>
@@ -66,10 +70,7 @@ export const WaterFields = ({ register, order, onOrderChange, extraFields }: any
     <div key="do" className="space-y-2"><Label>Dissolved Oxygen (mg/L)</Label><ParameterInput register={register} name="fields.do" /></div>
     <div key="conductivity" className="space-y-2"><Label>Conductivity (μS/cm)</Label><ParameterInput register={register} name="fields.conductivity" /></div>
     <div key="turbidity" className="space-y-2"><Label>Turbidity (FNU)</Label><ParameterInput register={register} name="fields.turbidity" /></div>
-    <div key="flowRate" className="space-y-2"><Label>Flow Rate (m³/s)</Label><ParameterInput register={register} name="fields.flowRate" /></div>
     <div key="color" className="space-y-2"><Label>Water Color</Label><Input {...register("fields.color")} placeholder="e.g. Clear, murky brown" /></div>
-    <div key="odor" className="space-y-2"><Label>Odor</Label><Input {...register("fields.odor")} placeholder="e.g. None, sulfur" /></div>
-    <div key="preservation" className="space-y-2"><Label>Preservation Method</Label><Input {...register("fields.preservation")} placeholder="e.g. HNO3, None" /></div>
   </OrderedFields>
 );
 

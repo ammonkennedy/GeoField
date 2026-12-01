@@ -229,3 +229,32 @@ checks or scan the entire repository merely to start a new conversation.
 - Added three figure styles to shared project/Generate Figures dialog, supporting numeric built-in/custom parameters and existing PNG export/axis sizing. Line charts use sample order (explicitly not time) or numeric X sorted ascending, with gaps for missing Y. Histogram bin slider supports 1–50 bins, inclusive maximum and constant datasets.
 - Heatmaps select 2–12 parameters; pairwise Pearson r requires three matching finite readings and nonconstant values, otherwise gray/unavailable. Strike/azimuth excluded as circular directions. Cell titles report paired counts; numbered columns map to parameter names. Scatter counts/statistics now reflect plotted pairs rather than all Y readings.
 - Eight focused statistics/custom-parameter/measurement tests, app typecheck, production build and whitespace check passed; final UI copy typechecked. No physical-device UI verification, deployment or native installation performed.
+
+## Nov 27 — Sample parameter reorder control placement
+- Moved shared OrderedFields arrows from above fields to the right of the value area, aligned at the bottom with a fixed-height control row. Applies to basic, built-in and custom parameters across sample types; ordering/default persistence unchanged.
+- App typecheck and whitespace check passed. Local only; no deployment/native installation or physical-device layout verification.
+
+## Nov 27 — Remove three standard water fields
+- Removed Odor, Preservation Method and Flow Rate from the standard water sheet and its Excel field allowlist (exports follow visible sheet parameters). Existing stored readings are not deleted; custom parameters and air-sheet Odor remain unchanged. Historical flow readings remain usable in figures.
+- App typecheck, seven export-config tests and whitespace check passed. Local only; no deployment or native installation.
+
+## Nov 30 — Refresh native bundles for right-side reorder arrows
+- Repeated request checked: source already contains right-side arrows; native bundles were older (iOS Bn0V_ut9, Android Bm4ojByV). Rebuilt current shared app and ran cap copy ios/android. All three index files now reference index-DYsZHVy4.js, including pending water-field removal.
+- Production build and whitespace check passed. Native assets prepared only: no signed archive, device installation, store submission or website deployment performed. Installed phone layout remains unverified.
+
+## Nov 30 — Water source choices
+- Kept Groundwater; replaced Surface water as an offered choice with Snow, Ice, Stream, Spring, River, Lake, Pond, Reservoir, Wetland, Ocean / Seawater and Other. Hidden legacy Surface water option preserves existing selections when editing; no stored values migrated.
+- App typecheck/build passed; refreshed iOS/Android web assets. No device installation, store submission or website deployment.
+
+## Nov 30 — Additional figure statistics
+- Added median, sample standard deviation (n−1), range and IQR to existing figure summaries and PNG headers. Quartiles use linear interpolation matching box plots; missing/nonfinite readings excluded, singleton SD unavailable. Existing circular-angle/heatmap exclusions preserved; scatter/line summaries use plotted Y readings.
+- Four statistics tests, app typecheck and production build passed. Refreshed both native web bundles; no device install or website deployment.
+
+## Nov 30 — Image-only map export
+- Export capture now excludes all MapLibre controls, including the attribution/footer previously forced open in the exported PNG. Map canvas and DOM markers remain; interactive map attribution is unchanged. No stored map/sample data modified.
+- App typecheck/build passed; refreshed iOS/Android web assets. No device installation or website deployment; physical-device image capture unverified.
+
+## Nov 30 — Import spreadsheet samples into a project
+- Added Import Data in project header. Reads XLSX/XLS/CSV locally, selects worksheet/header row and optional transpose, previews per-column built-in/custom/ignore mapping and first ten samples. Mixed sample types supported via type column or default; unmatched/type-inapplicable fields become custom parameters, notes retained. Decimal latitude/longitude combine into location with bounds checks; numeric precision retained independently of cell formatting. Native Excel date cells converted to local date/time text.
+- Imports create new samples in the selected project via one existing account-scoped durable queue write, retaining existing edits/tombstones. Account switches block saves, storage failures preserve prior queue; no cloud-required request or overwrite. Duplicate import explicitly creates more samples. Sheet/file size guards protect preview. Embedded images/attachments are not imported; dialog states limitation. No generic attachment or multi-worksheet bulk importer added.
+- Twelve focused spreadsheet/batch/export tests, app typecheck/build and whitespace check passed. Both native bundles refreshed. No real-account import, physical-device UI test, website deployment or device installation performed.

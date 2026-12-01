@@ -160,14 +160,14 @@ function isMediaExportField(key: string) {
 // into an export. Only form fields and explicit custom parameters are exported;
 // internal metadata remains stored in the original sample.
 const TYPE_FIELDS: Record<string, string[]> = {
-  water: ['waterSource', 'temperature', 'ph', 'do', 'conductivity', 'turbidity', 'flowRate', 'color', 'odor', 'preservation'],
+  water: ['waterSource', 'temperature', 'ph', 'do', 'conductivity', 'turbidity', 'color'],
   rock: ['rockType', 'rockName', 'lithology', 'color', 'texture', 'sorting', 'hardness', 'specificGravity', 'magnetism', 'weight'],
   soil_sand: ['texture', 'color', 'horizon', 'moisture', 'ph', 'depth', 'structure', 'organicMatter', 'ec', 'weight'],
   air: ['pidReading', 'pidUnits', 'targetCompound', 'lampEnergy', 'calibrationGas', 'alarmStatus', 'samplingMode', 'ambientTemperature', 'relativeHumidity', 'odor'],
   other: [], // The user-entered title is already represented by Sample Type.
 };
 const COMMON_FIELDS = new Set(['collectionDate', 'location', 'utmZone', 'utmEasting', 'utmNorthing', 'utmHemisphere', 'elevation']);
-function sampleFieldApplies(type: string, key: string) {
+export function sampleFieldApplies(type: string, key: string) {
   if (key === 'customParams' || key === 'notes' || key === 'fieldNotes' || key === 'photoCaption' || isMediaExportField(key)) return false;
   return COMMON_FIELDS.has(key) || (TYPE_FIELDS[type]?.includes(key) ?? false);
 }

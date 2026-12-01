@@ -1,6 +1,6 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 
-/** Copy the map pixels directly, then composite DOM markers and attribution. */
+/** Copy the map pixels directly, then composite DOM markers without map controls or footer text. */
 export async function exportMapImage(map: MapLibreMap): Promise<Blob> {
   const { default: html2canvas } = await import("html2canvas");
   const snapshot = await new Promise<HTMLCanvasElement>((resolve, reject) => {
@@ -40,7 +40,7 @@ export async function exportMapImage(map: MapLibreMap): Promise<Blob> {
     backgroundColor: null,
     logging: false,
     ignoreElements: (element) => element.classList.contains("maplibregl-canvas") || element.classList.contains("maplibregl-popup") ||
-      (element.classList.contains("maplibregl-ctrl") && !element.classList.contains("maplibregl-ctrl-attrib")),
+      element.classList.contains("maplibregl-control-container") || element.classList.contains("maplibregl-ctrl"),
     onclone: (_document, clonedContainer) => {
       // html2canvas only renders the transparent DOM overlay. It must never
       // clone the WebGL canvas or asynchronously decode its snapshot as an image.
@@ -48,14 +48,7 @@ export async function exportMapImage(map: MapLibreMap): Promise<Blob> {
       clonedContainer.style.border = "none";
       clonedContainer.style.borderRadius = "0";
       clonedContainer.style.boxShadow = "none";
-      clonedContainer.querySelectorAll<HTMLElement>(".maplibregl-ctrl-attrib").forEach((attribution) => {
-        attribution.classList.remove("maplibregl-compact");
-        attribution.style.display = "block";
-        attribution.style.background = "white";
-        attribution.style.color = "black";
-      });
-      clonedContainer.querySelectorAll<HTMLElement>(".maplibregl-ctrl-attrib-inner").forEach((inner) => { inner.style.display = "block"; });
-      clonedContainer.querySelectorAll(".maplibregl-ctrl-attrib-button").forEach((button) => button.remove());
+
     },
   });
   const canvas = document.createElement("canvas");

@@ -30,3 +30,18 @@ test('line chart sorts numeric X, keeps missing Y as gaps and does not mutate in
   assert.equal(linePoints(records, 'y', '')[0].x, 1);
   assert.deepEqual(linePoints([{ name: 'missing', values: { y: 3 } }], 'y', 'x'), []);
 });
+
+test('descriptive statistics use sample SD and interpolated quartiles without modifying data', async () => {
+  const { descriptiveStatistics } = await import('../src/lib/figure-statistics.ts');
+  const values = [4, 1, 3, 2];
+  const stats = descriptiveStatistics(values)!;
+  assert.equal(stats.median, 2.5);
+  assert.equal(stats.avg, 2.5);
+  assert.equal(stats.iqr, 1.5);
+  assert.equal(stats.range, 3);
+  assert.ok(Math.abs(stats.sd! - Math.sqrt(5 / 3)) < 1e-12);
+  assert.deepEqual(values, [4, 1, 3, 2]);
+  assert.equal(descriptiveStatistics([NaN, Infinity]), null);
+  assert.deepEqual(descriptiveStatistics([0]), { min: 0, max: 0, avg: 0, n: 1, median: 0, sd: null, range: 0, iqr: 0 });
+  assert.equal(descriptiveStatistics([2, 2, 2])!.sd, 0);
+});
