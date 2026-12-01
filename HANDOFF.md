@@ -276,3 +276,7 @@ checks or scan the entire repository merely to start a new conversation.
 - Existing samples without location can recover complete unambiguous UTM fields (including recognized custom labels) when opened in the editor; Update persists derived location. Existing GPS and source UTM/custom values are untouched. Missing hemisphere is not inferred from ambiguous latitude-band letters.
 - Ten import/date regression tests plus the added recovery test passed; app typecheck/build passed. Native bundles refreshed; no physical-device installation/testing. Website publishing follows.
 - Deployment 227 for 83a54d3 completed BUILD/DEPLOY/VERIFY SUCCEED. Both live domains verified HTTP 200 with index-BkAeeTsL.js containing UTM conversion validation and header aliases. Frontend build took several minutes but succeeded. No real-account data was changed during verification.
+
+## Dec 1 — Accept UTM latitude bands such as 17M
+- User screenshot exposed overly restrictive numeric/N/S zone validation. Import/recovery now accepts valid C–X latitude bands (excluding I/O), derives hemisphere for unambiguous bands, checks explicit hemisphere conflicts and band latitude bounds. 17M + S works; ambiguous N/S suffixes still require explicit hemisphere, with band S + N correctly treated as Northern latitude band S.
+- Five UTM tests, typecheck/build passed; native bundles refreshed. Publishing website next. Band meaning verified against NGA coordinate guidance and DMAP latitude-band map.

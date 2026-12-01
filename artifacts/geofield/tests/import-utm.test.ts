@@ -36,3 +36,21 @@ test('older imports recover into the edit draft without mutating data or replaci
   const incomplete = { utmZone: 17 };
   assert.equal(recoverImportedUTM(incomplete), incomplete);
 });
+test('17M accepts Southern Hemisphere or derives it from the unambiguous band', () => {
+  const utm = latLngToUTM(-1, -81);
+  const fields = { utmZone: '17M', utmEasting: utm.easting, utmNorthing: utm.northing };
+  for (const suffix of [{}, {utmHemisphere:'S'}]) {
+    const coords = parseCoords(importedUTMLocation({...fields,...suffix}))!;
+    assert.ok(Math.abs(coords[0] + 1) < .00002);
+    assert.ok(Math.abs(coords[1] + 81) < .00002);
+  }
+  assert.throws(() => importedUTMLocation({...fields,utmHemisphere:'N'}), /disagrees/);
+  assert.throws(() => importedUTMLocation({...fields,utmZone:'17I',utmHemisphere:'S'}), /zone/);
+  assert.throws(() => importedUTMLocation({...fields,utmZone:'17L'}), /outside/);
+});
+test('latitude band S is Northern when explicitly declared and is not guessed without a hemisphere', () => {
+  const utm = latLngToUTM(35, -81);
+  const fields = {utmZone:'17S',utmEasting:utm.easting,utmNorthing:utm.northing};
+  assert.ok(parseCoords(importedUTMLocation({...fields,utmHemisphere:'N'}))![0] > 0);
+  assert.throws(() => importedUTMLocation(fields), /Hemisphere/);
+});

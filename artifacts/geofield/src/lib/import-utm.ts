@@ -1,17 +1,25 @@
 import { parseCoords, utmToLatLng } from './utm.ts';
 
-/** UTM values use WGS84 and require an explicit hemisphere; latitude bands are not hemisphere letters. */
+/** WGS84 UTM accepts numeric zones and latitude-band notation, with ambiguity checks. */
 export function importedUTMLocation(fields: Record<string, unknown>): string | null {
   const keys = ['utmZone', 'utmEasting', 'utmNorthing', 'utmHemisphere'];
   if (!keys.some(key => fields[key] != null && String(fields[key]).trim())) return null;
   const zoneText = String(fields.utmZone ?? '').trim();
-  const zoneMatch = /^(\d{1,2})(?:\s*([NS]))?$/i.exec(zoneText);
+  const zoneMatch = /^(\d{1,2})(?:\s*([C-HJ-NP-X]))?$/i.exec(zoneText);
   const hemisphereText = String(fields.utmHemisphere ?? '').trim().toUpperCase();
-  const hemisphere = ({ N: 'N', NORTH: 'N', NORTHERN: 'N', S: 'S', SOUTH: 'S', SOUTHERN: 'S' } as Record<string, 'N' | 'S'>)[hemisphereText];
-  // Require a separate hemisphere column: "17S" can mean a latitude band, not Southern.
-  if (!hemisphere) throw new Error('UTM coordinates need a Hemisphere column containing N or S (Northern or Southern). Do not infer hemisphere from a zone latitude-band letter.');
-  if (!zoneMatch) throw new Error('Use a numeric UTM zone from 1 to 60.');
-  if (zoneMatch[2] && zoneMatch[2].toUpperCase() !== hemisphere) throw new Error('Use a numeric UTM Zone and a separate Hemisphere column to avoid ambiguous zone letters.');
+  const explicitHemisphere = ({ N: 'N', NORTH: 'N', NORTHERN: 'N', S: 'S', SOUTH: 'S', SOUTHERN: 'S' } as Record<string, 'N' | 'S'>)[hemisphereText];
+  if (!zoneMatch) throw new Error('Use UTM zone 1–60, optionally followed by a latitude band, such as 17M.');
+  const band = zoneMatch[2]?.toUpperCase();
+  // N/S suffixes are also used as hemisphere notation. Require the separate
+  // hemisphere for these ambiguous suffixes; all other valid bands are unambiguous.
+  const bandHemisphere = band && !['N', 'S'].includes(band) ? (band <= 'M' ? 'S' : 'N') : undefined;
+  if (hemisphereText && !explicitHemisphere) throw new Error('UTM Hemisphere must be N or S (Northern or Southern).');
+  if (bandHemisphere && explicitHemisphere && bandHemisphere !== explicitHemisphere) throw new Error('The UTM latitude band disagrees with the Hemisphere column.');
+  const hemisphere = explicitHemisphere ?? bandHemisphere;
+  if (!hemisphere) throw new Error('UTM coordinates need a Hemisphere column containing N or S when the zone is numeric or ends in N/S.');
+  // A suffix S with explicit North is latitude band S; with explicit South it is hemisphere notation.
+  const validateBand = band && (bandHemisphere || (band === 'S' && hemisphere === 'N'));
+  if (band === 'N' && hemisphere === 'S') throw new Error('Zone suffix N disagrees with Southern Hemisphere.');
   const number = (value: unknown) => {
     const text = String(value ?? '').trim();
     if (!text) return NaN;
@@ -19,6 +27,11 @@ export function importedUTMLocation(fields: Record<string, unknown>): string | n
     return Number(/^[-+]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(text) ? text.replaceAll(',', '') : text);
   };
   const [lat, lon] = utmToLatLng(Number(zoneMatch[1]), hemisphere, number(fields.utmEasting), number(fields.utmNorthing));
+  if (validateBand) {
+    const index = 'CDEFGHJKLMNPQRSTUVWX'.indexOf(band!);
+    const lower = -80 + index * 8, upper = band === 'X' ? 84 : lower + 8;
+    if (lat < lower - 0.00002 || lat > upper + 0.00002) throw new Error('The UTM coordinates fall outside the supplied latitude band. Check the zone, northing and band.');
+  }
   const existing = parseCoords(fields.location);
   if (fields.location && !existing) throw new Error('GPS Location must be coordinates when UTM coordinates are also supplied.');
   if (existing) {
