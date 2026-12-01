@@ -1,16 +1,9 @@
+import { SATELLITE_SOURCE } from "./satellite-map.ts";
 import { TOPOGRAPHIC_MAP } from "./topographic-map.ts";
 export const TRIP_MAP_STYLE: any = {
   version: 8,
   sources: {
-    satellite: {
-      type: "raster",
-      tiles: ["https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
-      tileSize: 256,
-      attribution: 'Source: <a href="https://goto.arcgisonline.com/maps/World_Imagery" target="_blank" rel="noopener noreferrer">Esri World Imagery</a>, Vantor, Earthstar Geographics, and the GIS User Community',
-      // Request detailed imagery instead of enlarging the old level-16 tiles.
-      // Ground resolution varies by location; deeper zoom still magnifies pixels.
-      maxzoom: 19,
-    },
+    satellite: { ...SATELLITE_SOURCE },
     street: {
       type: "raster",
       tiles: ["https://services.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"],

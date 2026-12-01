@@ -1,3 +1,4 @@
+import { SATELLITE_SOURCE } from "@/lib/satellite-map";
 import { TOPOGRAPHIC_MAP } from "@/lib/topographic-map";
 import { formatDateTime24 } from "@/lib/date-time";
 import { MapConnectivity } from "@/components/MapConnectivity";
@@ -95,7 +96,6 @@ function getSampleLabel(sample: any) {
 type BaseLayer = "street" | "satellite" | "topographic";
 type OverlayLayer = "none" | "geology" | "soil" | "trails" | "prism" | "faults";
 
-const SATELLITE_IMAGERY_TILES = "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const ESRI_STREET_TILES = "https://services.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
 const TRAILS_TILES = "https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png";
 const SOIL_WMS =
@@ -126,15 +126,7 @@ function parseCoords(raw: unknown): [number, number] | null {
 const INITIAL_STYLE: any = {
   version: 8,
   sources: {
-    satellite: {
-      type: "raster",
-      tiles: [SATELLITE_IMAGERY_TILES],
-      tileSize: 256,
-      attribution: 'Source: <a href="https://goto.arcgisonline.com/maps/World_Imagery" target="_blank" rel="noopener noreferrer">Esri World Imagery</a>, Vantor, Earthstar Geographics, and the GIS User Community',
-      // Request detailed imagery instead of enlarging the old level-16 tiles.
-      // Ground resolution varies by location; deeper zoom still magnifies pixels.
-      maxzoom: 19,
-    },
+    satellite: { ...SATELLITE_SOURCE },
     street: {
       type: "raster",
       tiles: [ESRI_STREET_TILES],
