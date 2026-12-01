@@ -13,6 +13,8 @@ export const IMPORT_FIELDS: Record<string, string> = {
   utmZone: 'UTM Zone', utmEasting: 'UTM Easting', utmNorthing: 'UTM Northing', utmHemisphere: 'UTM Hemisphere',
 };
 export function guessImportField(header: string) {
+  if (/^(?:do|dissolved\s*oxygen)\s*%$/i.test(header.trim())) return 'custom';
+  if (/^(?:do|dissolved\s*oxygen)\s*\(?mg\s*\/\s*l\)?$/i.test(header.trim())) return 'do';
   const name = normalize(header);
   if (['easting', 'eastingm', 'eastingme', 'utmeasting', 'utmeastingm', 'utmeastingme'].includes(name)) return 'utmEasting';
   if (['northing', 'northingm', 'northingmn', 'utmnorthing', 'utmnorthingm', 'utmnorthingmn'].includes(name)) return 'utmNorthing';

@@ -280,3 +280,8 @@ checks or scan the entire repository merely to start a new conversation.
 ## Dec 1 — Accept UTM latitude bands such as 17M
 - User screenshot exposed overly restrictive numeric/N/S zone validation. Import/recovery now accepts valid C–X latitude bands (excluding I/O), derives hemisphere for unambiguous bands, checks explicit hemisphere conflicts and band latitude bounds. 17M + S works; ambiguous N/S suffixes still require explicit hemisphere, with band S + N correctly treated as Northern latitude band S.
 - Five UTM tests, typecheck/build passed; native bundles refreshed. Publishing website next. Band meaning verified against NGA coordinate guidance and DMAP latitude-band map.
+- Deployment 229 for 5ac038b succeeded in BUILD/DEPLOY/VERIFY. Both live domains return HTTP 200 and index-C5EgcJFI.js with latitude-band acceptance and validation. Native bundles copied successfully after build completion; no phone installation.
+
+## Dec 1 — Blank spreadsheet date/time
+- Import now accepts missing date or time independently; date-only stays YYYY-MM-DD, time-only uses T14:40 in the existing collectionDate field. Shared editor/display/export preserve partials without adding midnight/current dates. Fully blank rows skipped, ID-only samples retained, numeric zero preserved. Nonempty invalid values and incomplete coordinates still validated.
+- DO % now maps to custom rather than mg/L; DO mg/L maps to dissolved oxygen. Five date/blank tests plus ten import/queue/UTM tests, typecheck/build passed. Native assets refreshed; no phone installation. Website publishing follows.

@@ -39,7 +39,9 @@ test('date/time parsing supports Excel time fractions and rejects missing, confl
   assert.equal(combineSpreadsheetDateTime('2026-11-30T00:00:00', '1899-12-30T14:40:00'), '2026-11-30T14:40:00');
   assert.throws(() => combineSpreadsheetDateTime('2026-02-30', '14:40'));
   assert.throws(() => combineSpreadsheetDateTime('2026-11-30', '24:00'));
-  assert.throws(() => combineSpreadsheetDateTime('', '14:40'));
+  assert.equal(combineSpreadsheetDateTime('', '14:40'), 'T14:40');
+  assert.equal(combineSpreadsheetDateTime('2026-11-30', ''), '2026-11-30');
+  assert.deepEqual(spreadsheetDateTime('T14:40'), { date: '', time: '14:40' });
   const legacy = buildImportedSamples([['Collection Date & Time'], ['2026-11-30T14:40']], 0, ['collectionDate'], 'water', 'p');
   assert.equal(legacy.payloads[0].fields.collectionDate, '2026-11-30T14:40');
   const conflict = buildImportedSamples([['Date', 'Time', 'Date & Time'], ['2026-11-30', '14:40', '2026-11-30T15:40']], 0, ['importDate', 'importTime', 'collectionDate'], 'water', 'p');
@@ -54,4 +56,17 @@ test('native Excel date/time cell types are read without changing their wall-clo
   const imported = buildImportedSamples(rows, 0, rows[0].map(guessImportField), 'rock', 'p');
   assert.deepEqual(imported.errors, []);
   assert.equal(imported.payloads[0].fields.collectionDate, '2026-11-30T12:00:00');
+});
+
+test('blank cells and rows remain empty while partial samples import', () => {
+  const result = buildImportedSamples([['Name','Date','Time','pH'], ['A','2026-11-30','','0'], ['B','','14:40',''], ['C','','',''], ['','','','']], 0, ['sampleId','importDate','importTime','ph'], 'water','p');
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.payloads.length, 3);
+  assert.equal(result.payloads[0].fields.collectionDate, '2026-11-30');
+  assert.equal(result.payloads[0].fields.ph, '0');
+  assert.equal(result.payloads[1].fields.collectionDate, 'T14:40');
+  assert.equal(result.payloads[1].fields.ph, undefined);
+  assert.equal(result.payloads[2].fields.collectionDate, undefined);
+  assert.equal(guessImportField('DO %'), 'custom');
+  assert.equal(guessImportField('DO mg/L'), 'do');
 });
