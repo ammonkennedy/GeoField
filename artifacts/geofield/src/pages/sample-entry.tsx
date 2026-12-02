@@ -174,6 +174,7 @@ export default function SampleEntry() {
   const preferencesRevision = useAccountPreferencesRevision();
   const sheetLayoutEdited = useRef(false);
   const [basicOrder, setBasicOrder] = useState<string[]>([]);
+  const [hiddenParameters, setHiddenParameters] = useState<string[]>([]);
   const [parameterOrder, setParameterOrder] = useState<string[]>([]);
   const [isRecording, setIsRecording] = useState(false);
   const [isSavingMedia, setIsSavingMedia] = useState(false);
@@ -315,6 +316,7 @@ export default function SampleEntry() {
     const template = loadTemplates()[currentType as SampleTypeId];
     setBasicOrder(template?.basicOrder ?? []);
     setParameterOrder(template?.parameterOrder ?? []);
+    setHiddenParameters(template?.hiddenParameters ?? []);
     if (isEdit) setCustomParams(current => restoreCustomParameterIds(current, template));
     else setCustomParams(current => current.some(item => item.value) ? restoreCustomParameterIds(current, template) : templateToParams(template?.labels ?? [], template?.customIds));
   }, [currentType, id, preferencesRevision, isEdit]);
@@ -516,14 +518,14 @@ export default function SampleEntry() {
   const saveAsDefault = () => {
     const namedParams = customParams.filter(p => p.label.trim());
     const labels = namedParams.map(p => p.label);
-    try { saveTemplate(currentType as SampleTypeId, { labels, customIds: namedParams.map(p => p.id), basicOrder, parameterOrder }); }
+    try { saveTemplate(currentType as SampleTypeId, { labels, customIds: namedParams.map(p => p.id), basicOrder, parameterOrder, hiddenParameters }); }
     catch {
       toast({ title: "Default could not be saved", description: "Your current sheet is unchanged. Free device storage and try again.", variant: "destructive" });
       return;
     }
     toast({
       title: "Template saved",
-      description: `Parameter order and custom parameters saved for all existing and future ${getTypeLabel(currentType)} sheets in your account. Changes sync when connected.`,
+      description: `Parameter visibility, order and custom parameters saved for all existing and future ${getTypeLabel(currentType)} sheets in your account. Changes sync when connected.`,
     });
   };
 
@@ -705,6 +707,7 @@ export default function SampleEntry() {
                 <h3 className="text-lg font-display font-semibold">Parameters</h3>
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" variant="outline" size="sm" onClick={saveAsDefault}><BookmarkCheck className="w-4 h-4 mr-2" />Set as default</Button>
+                  {hiddenParameters.length > 0 && <Button type="button" variant="outline" size="sm" onClick={() => { sheetLayoutEdited.current = true; setHiddenParameters([]); }}>Restore removed parameters</Button>}
                   <Button type="button" variant="outline" size="sm" onClick={addCustomParam}><Plus className="w-4 h-4 mr-2" />Add Parameter</Button>
                 </div>
               </div>
@@ -716,7 +719,7 @@ export default function SampleEntry() {
                   </div>
                   <Input aria-label={`${param.label || "Custom parameter"} value`} value={param.value} onChange={e => updateCustomParam(param.id, "value", e.target.value)} placeholder="Value (e.g. 7.2, Present, 42 mg/L)" />
                 </div>);
-                const props = { register, order: parameterOrder, onOrderChange: (order: string[]) => { sheetLayoutEdited.current = true; setParameterOrder(order); }, extraFields };
+                const props = { register, hiddenParameters, onRemoveParameter: (key: string) => { sheetLayoutEdited.current = true; setHiddenParameters(current => [...new Set([...current, key])]); }, order: parameterOrder, onOrderChange: (order: string[]) => { sheetLayoutEdited.current = true; setParameterOrder(order); }, extraFields };
                 if (currentType === "water") return <WaterFields {...props} />;
                 if (currentType === "rock") return <RockFields {...props} />;
                 if (currentType === "soil_sand") return <SoilFields {...props} />;

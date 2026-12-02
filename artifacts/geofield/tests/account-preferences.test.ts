@@ -1,3 +1,4 @@
+import { loadTemplates } from '../src/lib/sample-sheet-defaults.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { acknowledgePreference, initializeAccountPreferences, loadAccountPreferences, mergeAccountPreferences, readAccountPreference, writeAccountPreference, type AccountPreference } from '../src/lib/account-preferences.ts';
@@ -24,10 +25,11 @@ function fixture() {
 test('phone and website exchange defaults independently per sample type, preserving IDs and ordering',async()=>{
   const phone=device(), web=device(), f=fixture();
   phone.activate();
-  const water={labels:['Alkalinity'],customIds:['custom-1'],basicOrder:['location','name'],parameterOrder:['custom-1','ph']};
+  const water={labels:['Alkalinity'],customIds:['custom-1'],basicOrder:['location','name'],parameterOrder:['custom-1','ph'],hiddenParameters:['.$turbidity']};
   writeAccountPreference('sample-sheet:water',water);
   await syncPreferenceRecords(f.store(phone)); await syncPreferenceRecords(f.store(web));
   web.activate(); assert.deepEqual(readAccountPreference('sample-sheet:water'),water);
+  assert.deepEqual(loadTemplates().water.hiddenParameters, ['.$turbidity']);
   writeAccountPreference('sample-sheet:rock',{labels:['Grain size']});
   await syncPreferenceRecords(f.store(web)); await syncPreferenceRecords(f.store(phone));
   phone.activate(); assert.deepEqual(readAccountPreference('sample-sheet:rock'),{labels:['Grain size']});

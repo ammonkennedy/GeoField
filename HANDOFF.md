@@ -292,3 +292,7 @@ checks or scan the entire repository merely to start a new conversation.
 - Bounded session-only imagery/missing caches; no persistent storage/download changes. Errors/rate limits/cancellation are not treated as missing coverage. Ancestor magnification does not create additional detail.
 - Three focused tests, typecheck/build passed. Live loader checks at rounded public Quito/Guayaquil locations requested level21 and obtained level19 fallback. Real canvas/device rendering not tested. An exact user field coordinate test was rejected by approval review; used public city coordinates instead. Native assets copied, no phone install. Website publishing follows.
 - Amplify deployment231 for c5683d1 completed BUILD/DEPLOY/VERIFY SUCCEED. Both live domains verified serving geofield-satellite and blankTile=false fallback code. No physical-device test/install.
+
+## Dec 1 — Remove built-in sample parameters
+- Built-in Parameters fields now have remove controls for water/rock/soil/air/other. Restore removed parameters restores them; Set as default stores hiddenParameters per sample type through existing account preferences/sync. Basic identity/location/date inputs remain available. Existing stored values are preserved by the form rather than deleted; no cloud sample rewrite.
+- Account preference round-trip test includes removed fields. Nine account sync tests, typecheck/build and whitespace checks passed; native assets copied. No physical-device or live-account sync test. Website publishing follows.

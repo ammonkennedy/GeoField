@@ -51,8 +51,8 @@ export const BaseFields = ({ register, errors, collectionDate, onCollectionDateC
   </OrderedFields>
 );
 
-export const WaterFields = ({ register, order, onOrderChange, extraFields }: any) => (
-  <OrderedFields extraFields={extraFields} order={order} onOrderChange={onOrderChange} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+export const WaterFields = ({ register, order, onOrderChange, extraFields, hiddenParameters, onRemoveParameter }: any) => (
+  <OrderedFields extraFields={extraFields} order={order} onOrderChange={onOrderChange} hiddenParameters={hiddenParameters} onRemoveParameter={onRemoveParameter} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
     <div key="waterSource" className="space-y-2">
       <Label htmlFor="waterSource">Water Source</Label>
       <select id="waterSource" className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm" {...register("fields.waterSource")}>
@@ -74,8 +74,8 @@ export const WaterFields = ({ register, order, onOrderChange, extraFields }: any
   </OrderedFields>
 );
 
-export const AirFields = ({ register, order, onOrderChange, extraFields }: any) => (
-  <OrderedFields extraFields={extraFields} order={order} onOrderChange={onOrderChange} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+export const AirFields = ({ register, order, onOrderChange, extraFields, hiddenParameters, onRemoveParameter }: any) => (
+  <OrderedFields extraFields={extraFields} order={order} onOrderChange={onOrderChange} hiddenParameters={hiddenParameters} onRemoveParameter={onRemoveParameter} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
     <div key="pidReading" className="space-y-2"><Label>PID Reading</Label><ParameterInput register={register} name="fields.pidReading" placeholder="e.g. 2.450 or ND" /></div>
     <div key="pidUnits" className="space-y-2">
       <Label>PID Units</Label>
@@ -125,8 +125,8 @@ export const AirFields = ({ register, order, onOrderChange, extraFields }: any) 
   </OrderedFields>
 );
 
-export const RockFields = ({ register, order, onOrderChange, extraFields }: { register: any } & FieldOrderProps) => (
-  <OrderedFields extraFields={extraFields} order={order} onOrderChange={onOrderChange} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+export const RockFields = ({ register, order, onOrderChange, extraFields, hiddenParameters, onRemoveParameter }: { register: any } & FieldOrderProps) => (
+  <OrderedFields extraFields={extraFields} order={order} onOrderChange={onOrderChange} hiddenParameters={hiddenParameters} onRemoveParameter={onRemoveParameter} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
     <div key="rockType" className="space-y-2">
       <Label>Rock Type</Label>
       <select className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm" {...register("fields.rockType")}>
@@ -200,8 +200,8 @@ export const RockFields = ({ register, order, onOrderChange, extraFields }: { re
   </OrderedFields>
 );
 
-export const SoilFields = ({ register, order, onOrderChange, extraFields }: any) => (
-  <OrderedFields extraFields={extraFields} order={order} onOrderChange={onOrderChange} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+export const SoilFields = ({ register, order, onOrderChange, extraFields, hiddenParameters, onRemoveParameter }: any) => (
+  <OrderedFields extraFields={extraFields} order={order} onOrderChange={onOrderChange} hiddenParameters={hiddenParameters} onRemoveParameter={onRemoveParameter} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
     <div key="texture" className="space-y-2"><Label>Soil Texture</Label>
       <select className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm" {...register("fields.texture")}>
         <option value="">Select texture...</option>
