@@ -1,3 +1,4 @@
+import { writeWorkbookWithSamplePhotos } from "./export-photos.ts";
 import * as XLSX from "xlsx";
 import { format } from "date-fns";
 import type { Sample } from "@workspace/api-client-react";
@@ -93,7 +94,6 @@ export async function exportSamplesWithConfig(
   const wb = XLSX.utils.book_new();
   appendSheet(wb, ws, config.sheetName || "Samples");
   appendSampleNotes(wb, samples, datasets, folderName);
-  const { writeWorkbookWithSamplePhotos } = await import("./export-photos.ts");
   const output = await writeWorkbookWithSamplePhotos(wb, samples, datasets, folderName);
   await saveFile(
     new Blob([output], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
@@ -166,12 +166,18 @@ export function buildDatasetWorkbook({
   return workbook;
 }
 
-export async function exportDatasetWorkbookWithConfig(options: Parameters<typeof buildDatasetWorkbook>[0]) {
+/** Serialize without loading another JS chunk; measurements need no photo processing. */
+export async function datasetWorkbookBytes(options: Parameters<typeof buildDatasetWorkbook>[0]) {
   const workbook = buildDatasetWorkbook(options);
   if (!workbook) return;
+  if (!options.samples.length) return new Uint8Array(XLSX.write(workbook, { type: 'array', bookType: 'xlsx' }));
+  return writeWorkbookWithSamplePhotos(workbook, options.samples, options.datasets, options.folderName);
+}
+
+export async function exportDatasetWorkbookWithConfig(options: Parameters<typeof buildDatasetWorkbook>[0]) {
+  const output = await datasetWorkbookBytes(options);
+  if (!output) return;
   const { filename } = options;
-  const { writeWorkbookWithSamplePhotos } = await import("./export-photos.ts");
-  const output = await writeWorkbookWithSamplePhotos(workbook, options.samples, options.datasets, options.folderName);
   await saveFile(
     new Blob([output], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
     `${filename}-${format(new Date(), "yyyyMMdd-HHmm")}.xlsx`,

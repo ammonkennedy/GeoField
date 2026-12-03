@@ -310,3 +310,8 @@ checks or scan the entire repository merely to start a new conversation.
 
 ## Dec 2 — Opaque stereonet dropdown
 - StructureTypeSelect now uses defined bg-card/text-card-foreground colors and z210, matching project multiselect. Default bg-popover token is not defined in app theme, causing transparent menu. Build passed; native assets copied. Publishing website next.
+- Deployment236 for 179c00e succeeded BUILD/DEPLOY/VERIFY. Both domains verified serving opaque StructureTypeSelect class. No physical-device installation.
+
+## Dec 3 — Structural workbook module-load failure
+- Screenshot recognizes163 measurements but reports Importing a module script failed. Found unconditional dynamic export-photos import, even with zero samples. Export writer now bundled statically with app; measurements-only workbook serialization bypasses photo processing. Avoids requesting removed/uncached export chunk after website deploy/offline. Exact device/network cause not observed; native file saving behavior unchanged.
+- Regression exports163 measurements with fetch blocked and reads workbook back. All21 workbook/photo/lineation tests, typecheck/build passed; build no longer emits export-photos chunk. Native assets copied; no real-account export/device test. Publishing website next.

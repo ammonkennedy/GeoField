@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as XLSX from 'xlsx';
-import { buildDatasetWorkbook } from '../src/lib/export.ts';
+import { buildDatasetWorkbook, datasetWorkbookBytes } from '../src/lib/export.ts';
 import { DEFAULT_FORMAT_CONFIG, STRIKE_DIP_COLUMNS, buildStyledWorksheet, strikeDipToDataRow } from '../src/lib/export-config.ts';
 
 const options = {
@@ -51,3 +51,20 @@ for (const orientation of ['normal', 'transposed'] as const) {
     }
   });
 }
+
+
+test('163 structural measurements serialize without network or photo module loading', async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error('Network must not be required'); };
+  try {
+    const measurements = Array.from({length:163}, (_, i) => ({...options.measurements[0], id:`m-${i}`,label:`Structure ${i + 1}`}));
+    const bytes = await datasetWorkbookBytes({...options, measurements});
+    assert.ok(bytes?.length);
+    const workbook = XLSX.read(bytes, {type:'array'});
+    assert.deepEqual(workbook.SheetNames, ['Measurements']);
+    const rows = XLSX.utils.sheet_to_json(workbook.Sheets.Measurements, {header:1}) as unknown[][];
+    assert.equal(rows.length,164);
+    assert.deepEqual(rows[1],[28,'Structure 1']);
+    assert.deepEqual(rows[163],[28,'Structure 163']);
+  } finally { globalThis.fetch = original; }
+});
