@@ -301,3 +301,8 @@ checks or scan the entire repository merely to start a new conversation.
 ## Dec 2 — Stereonet structure multiselect
 - Replaced single Feature select with Structure types checkbox dropdown, Select all, persistent-open toggling and empty selection. Custom types included. Model filter accepts arrays (empty means none), null/all and legacy single strings; preserves group visibility and normalization. Filter remains temporary view state, as before; saved measurements untouched.
 - Five stereonet dataset/filter tests, typecheck/build passed. Native assets copied; no phone install or physical-device UI test. Website publishing follows.
+- Deployment234 for 9994461 completed BUILD/DEPLOY/VERIFY SUCCEED. Both public domains HTTP200 serving index-CahOGjYQ.js with new structure selector. No phone installation performed.
+
+## Dec 2 — Clean stereonet image export labels
+- PNG/PDF clone removes technical footer/title/project legend and replaces with Measurements total and Structure types/counts. Labels use actual plotted items after type/group/reference filtering; records counted once for poles+planes. Custom names wrap; export height adapts. Interactive footer and CSV unchanged. No measurement data edits.
+- Eight stereonet filter/label tests, typecheck/build and whitespace passed. Native assets copied; no physical-device export test. Website publishing follows.

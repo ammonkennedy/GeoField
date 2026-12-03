@@ -197,7 +197,7 @@ export default function StereonetsPage() {
     if (!net || !svgRef.current) return;
     setBusy(true);
     try {
-      await exportStereonet(net, svgRef.current, format);
+      await exportStereonet(net, svgRef.current, format, plotted.items);
       setError("");
     } catch (e) {
       if ((e as Error).name !== "AbortError") setError((e as Error).message);

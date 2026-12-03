@@ -1,6 +1,7 @@
+import { stereonetExportLabels } from "./export-labels";
 import { saveFile } from "../save-file";
-import type { Stereonet } from "./model";
-import { normalizedMeasurement } from "./model";
+import type { Stereonet, NetMeasurement } from "./model";
+import { normalizedMeasurement, plottedMeasurements } from "./model";
 const csv = (value: unknown) => {
   const s =
     typeof value === "object" ? JSON.stringify(value) : String(value ?? "");
@@ -113,7 +114,7 @@ export async function exportStereonet(
   net: Stereonet,
   svg: SVGSVGElement,
   format: "png" | "pdf" | "csv",
-  analysis = "",
+  items: NetMeasurement[] = plottedMeasurements(net).items,
 ) {
   const name = net.name.replace(/[^\p{L}\p{N}_-]/gu, "_") || "Stereonet";
   if (format === "csv")
@@ -123,8 +124,23 @@ export async function exportStereonet(
     );
   const clone = svg.cloneNode(true) as SVGSVGElement;
   clone.querySelector("[data-net-geometry]")?.removeAttribute("transform");
-  const width = 1800,
-    height = Math.round(svg.viewBox.baseVal.height * 3);
+  clone.querySelector('[data-net-footer]')?.remove();
+  const labels = stereonetExportLabels(items);
+  const svgHeight = 610 + labels.length * 20;
+  clone.setAttribute('viewBox', `0 0 600 ${svgHeight}`);
+  const footer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  footer.setAttribute('font-family', 'Arial, sans-serif');
+  footer.setAttribute('font-size', '13');
+  footer.setAttribute('fill', '#172033');
+  labels.forEach((label, index) => {
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', '30');
+    text.setAttribute('y', String(610 + index * 20));
+    text.textContent = label;
+    footer.appendChild(text);
+  });
+  clone.appendChild(footer);
+  const width = 1800, height = svgHeight * 3;
   clone.setAttribute("width", String(width));
   clone.setAttribute("height", String(height));
   const url = URL.createObjectURL(
@@ -142,27 +158,12 @@ export async function exportStereonet(
     });
     const canvas = document.createElement("canvas");
     canvas.width = width;
-    canvas.height = height + (analysis ? 180 : 0);
+    canvas.height = height;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Image export is unavailable.");
     ctx.fillStyle = "white";
     ctx.fillRect(0, 0, width, canvas.height);
     ctx.drawImage(img, 0, 0);
-    if (analysis) {
-      ctx.fillStyle = "#172033";
-      ctx.font = "30px Arial";
-      const words = analysis.split(" ");
-      let row = "",
-        y = height + 40;
-      for (const word of words) {
-        if (ctx.measureText(row + " " + word).width > 1680) {
-          ctx.fillText(row, 60, y);
-          y += 38;
-          row = word;
-        } else row += " " + word;
-      }
-      ctx.fillText(row, 60, y);
-    }
     const blob = await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob(
         (b) =>

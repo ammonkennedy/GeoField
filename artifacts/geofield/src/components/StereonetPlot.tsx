@@ -200,7 +200,7 @@ export function StereonetPlot({
           strokeWidth="1.5"
           fill="none"
         />
-        <g fontFamily="Arial, sans-serif" fill="#172033" fontSize="13">
+        <g data-net-footer="true" fontFamily="Arial, sans-serif" fill="#172033" fontSize="13">
           <text x="30" y="608">
             {net.name.slice(0, 65)}
           </text>
