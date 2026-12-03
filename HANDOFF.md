@@ -296,3 +296,8 @@ checks or scan the entire repository merely to start a new conversation.
 ## Dec 1 — Remove built-in sample parameters
 - Built-in Parameters fields now have remove controls for water/rock/soil/air/other. Restore removed parameters restores them; Set as default stores hiddenParameters per sample type through existing account preferences/sync. Basic identity/location/date inputs remain available. Existing stored values are preserved by the form rather than deleted; no cloud sample rewrite.
 - Account preference round-trip test includes removed fields. Nine account sync tests, typecheck/build and whitespace checks passed; native assets copied. No physical-device or live-account sync test. Website publishing follows.
+- Deployment233 for 25fade1 succeeded BUILD/DEPLOY/VERIFY; both public domains HTTP200 and serve Restore removed parameters/hiddenParameters. Native build installation remains separate.
+
+## Dec 2 — Stereonet structure multiselect
+- Replaced single Feature select with Structure types checkbox dropdown, Select all, persistent-open toggling and empty selection. Custom types included. Model filter accepts arrays (empty means none), null/all and legacy single strings; preserves group visibility and normalization. Filter remains temporary view state, as before; saved measurements untouched.
+- Five stereonet dataset/filter tests, typecheck/build passed. Native assets copied; no phone install or physical-device UI test. Website publishing follows.

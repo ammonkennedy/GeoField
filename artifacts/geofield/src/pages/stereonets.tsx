@@ -1,3 +1,4 @@
+import { StructureTypeSelect } from "@/components/StructureTypeSelect";
 import { useSearch } from "wouter";
 import { useGetFolders } from "@workspace/api-client-react";
 import { DatasetMultiSelect } from "@/components/DatasetMultiSelect";
@@ -55,7 +56,7 @@ export default function StereonetsPage() {
     [error, setError] = useState(""),
     [message, setMessage] = useState("");
   const [existing, setExisting] = useState<StrikeDipMeasurement[]>([]);
-  const [feature, setFeature] = useState("");
+  const [feature, setFeature] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [dataNetId, setDataNetId] = useState<string | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -87,7 +88,7 @@ export default function StereonetsPage() {
       if (!next.savedDatasetId && selectedProjects.length === 1)
         next.savedDatasetId = selectedProjects[0].id;
       if (commit(next)) {
-        setFeature("");
+        setFeature(null);
       }
     } catch (e) {
       setError(`No projects were imported. ${(e as Error).message}`);
@@ -171,7 +172,7 @@ export default function StereonetsPage() {
     savedBase.current = next;
     setNet(next);
 
-    setFeature("");
+    setFeature(null);
 
     setError("");
     setMessage("");
@@ -325,23 +326,7 @@ export default function StereonetsPage() {
                     <option value="true">True north</option>
                   </select>
                 </label>
-                <label className="text-sm">
-                  Feature
-                  <select
-                    className={input}
-                    value={feature}
-                    onChange={(e) => {
-                      setFeature(e.target.value);
-                    }}
-                  >
-                    <option value="">All features</option>
-                    {[...new Set(net.measurements.map((m) => m.feature))].map(
-                      (f) => (
-                        <option key={f}>{f}</option>
-                      ),
-                    )}
-                  </select>
-                </label>
+                <StructureTypeSelect options={[...new Set(net.measurements.map(m => m.feature))]} value={feature} onChange={setFeature} />
                 <label className="flex items-center gap-2 text-sm">
                   <input
                     type="checkbox"

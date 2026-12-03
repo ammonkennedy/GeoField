@@ -135,12 +135,13 @@ export function importMeasurement(
     createdAt: new Date().toISOString(),
   };
 }
-export function plottedMeasurements(net: Stereonet, feature = "") {
+export function plottedMeasurements(net: Stereonet, feature: string | string[] | null = null) {
   const items: NetMeasurement[] = [],
     errors: string[] = [];
+  const selected = Array.isArray(feature) ? new Set(feature) : feature ? new Set([feature]) : null;
   for (const m of net.measurements) {
     const group = net.groups.find((g) => g.id === m.groupId);
-    if (!group?.visible || (feature && m.feature !== feature)) continue;
+    if (!group?.visible || (selected !== null && !selected.has(m.feature))) continue;
     try {
       items.push(normalizedMeasurement(m, group, net.north));
     } catch (e) {

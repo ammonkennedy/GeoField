@@ -25,3 +25,18 @@ test('existing true-north imports offer a reference correction without changing 
  const n=newStereonet('Existing');n.measurements=[importMeasurement(record('a',1),n.groups[0].id)];
  assert.equal(compatibleReference(n),'true');assert.equal(n.measurements[0].azimuth,20);
 });
+
+test('structure selection combines types, supports none and all, and retains hidden-group filtering', () => {
+ const n = newStereonet('Mixed structures');
+ n.groups = [{id:'g',name:'Visible',color:'#1676e8',symbol:'circle',visible:true}];
+ n.measurements = ['Bedding','Cleavage','Lineation','Custom structure'].map((feature,i) => ({id:String(i),groupId:'g',kind:feature==='Lineation'?'line':'plane',name:feature,feature,notes:'',azimuth:45,inclination:30,north:n.north,raw:{},createdAt:new Date().toISOString()}));
+ const before = JSON.stringify(n);
+ assert.deepEqual(plottedMeasurements(n,['Bedding','Lineation']).items.map(m=>m.feature),['Bedding','Lineation']);
+ assert.equal(plottedMeasurements(n,[]).items.length,0);
+ assert.equal(plottedMeasurements(n,null).items.length,4);
+ assert.equal(plottedMeasurements(n,'Cleavage').items.length,1);
+ assert.equal(plottedMeasurements(n,['Custom structure']).items.length,1);
+ assert.equal(JSON.stringify(n),before);
+ n.groups[0].visible=false;
+ assert.equal(plottedMeasurements(n,['Bedding','Lineation']).items.length,0);
+});
