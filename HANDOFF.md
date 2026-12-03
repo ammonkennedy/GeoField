@@ -306,3 +306,7 @@ checks or scan the entire repository merely to start a new conversation.
 ## Dec 2 — Clean stereonet image export labels
 - PNG/PDF clone removes technical footer/title/project legend and replaces with Measurements total and Structure types/counts. Labels use actual plotted items after type/group/reference filtering; records counted once for poles+planes. Custom names wrap; export height adapts. Interactive footer and CSV unchanged. No measurement data edits.
 - Eight stereonet filter/label tests, typecheck/build and whitespace passed. Native assets copied; no physical-device export test. Website publishing follows.
+- Deployment235 for a921c30 completed BUILD/DEPLOY/VERIFY SUCCEED; both domains HTTP200 serving index-CBnnjNzZ.js with new export labels/footer removal. Phone installation remains separate.
+
+## Dec 2 — Opaque stereonet dropdown
+- StructureTypeSelect now uses defined bg-card/text-card-foreground colors and z210, matching project multiselect. Default bg-popover token is not defined in app theme, causing transparent menu. Build passed; native assets copied. Publishing website next.

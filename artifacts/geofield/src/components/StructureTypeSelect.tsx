@@ -18,7 +18,7 @@ export function StructureTypeSelect({ options, value, onChange }: {
           <span className="truncate">{label}</span><ChevronDown className="h-4 w-4 shrink-0" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" aria-labelledby="structure-types-label" onEscapeKeyDown={event => event.stopPropagation()} className="max-h-64 overflow-y-auto w-72 max-w-[calc(100vw-2rem)]">
+      <DropdownMenuContent align="start" aria-labelledby="structure-types-label" onEscapeKeyDown={event => event.stopPropagation()} className="z-[210] max-h-64 overflow-y-auto w-72 max-w-[calc(100vw-2rem)] bg-card text-card-foreground">
         <DropdownMenuCheckboxItem checked={all ? true : selected.length ? 'indeterminate' : false} onCheckedChange={() => onChange(all ? [] : null)} onSelect={event => event.preventDefault()} className="min-h-11">Select all</DropdownMenuCheckboxItem>
         <DropdownMenuSeparator />
         {options.map(option => <DropdownMenuCheckboxItem key={option} checked={selected.includes(option)} onCheckedChange={() => onChange(selected.includes(option) ? selected.filter(item => item !== option) : [...selected, option])} onSelect={event => event.preventDefault()} className="min-h-11">{option || 'Other'}</DropdownMenuCheckboxItem>)}
