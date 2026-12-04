@@ -316,3 +316,7 @@ checks or scan the entire repository merely to start a new conversation.
 - Screenshot recognizes163 measurements but reports Importing a module script failed. Found unconditional dynamic export-photos import, even with zero samples. Export writer now bundled statically with app; measurements-only workbook serialization bypasses photo processing. Avoids requesting removed/uncached export chunk after website deploy/offline. Exact device/network cause not observed; native file saving behavior unchanged.
 - Regression exports163 measurements with fetch blocked and reads workbook back. All21 workbook/photo/lineation tests, typecheck/build passed; build no longer emits export-photos chunk. Native assets copied; no real-account export/device test. Publishing website next.
 - Deployment237 for 490caf3 succeeded BUILD/DEPLOY/VERIFY. Both domains HTTP200 serving index-D55smjH2.js with datasetWorkbookBytes and no dynamic export-photos import. Existing website sessions need reload; phone build installation separate.
+
+## Dec 3 — Sample layout Edit toggle
+- Added top-of-sheet Edit/Done toggle. Basic/type/custom reorder and remove controls hidden initially; shown only in edit mode. Restore removed parameters also gated. Input values and Add Parameter/Set as default remain available; no saved data/default semantics changed. Mode resets for another sample/type.
+- Typecheck and production build passed; native assets refreshed, no phone installation. Website publishing follows.

@@ -173,6 +173,7 @@ export default function SampleEntry() {
   const [customParams, setCustomParams] = useState<CustomParam[]>([]);
   const preferencesRevision = useAccountPreferencesRevision();
   const sheetLayoutEdited = useRef(false);
+  const [editingParameters, setEditingParameters] = useState(false);
   const [basicOrder, setBasicOrder] = useState<string[]>([]);
   const [hiddenParameters, setHiddenParameters] = useState<string[]>([]);
   const [parameterOrder, setParameterOrder] = useState<string[]>([]);
@@ -310,7 +311,7 @@ export default function SampleEntry() {
   const locationValue = watch("fields.location") as string | undefined;
   const isPending = isSubmitting || createSample.isPending || updateSample.isPending || isSavingMedia || isLoadingMedia;
 
-  useEffect(() => { sheetLayoutEdited.current = false; }, [currentType, id]);
+  useEffect(() => { sheetLayoutEdited.current = false; setEditingParameters(false); }, [currentType, id]);
   useEffect(() => {
     if (sheetLayoutEdited.current) return;
     const template = loadTemplates()[currentType as SampleTypeId];
@@ -644,12 +645,13 @@ export default function SampleEntry() {
 
   return (
     <Layout>
-      <div className="flex items-center gap-4 mb-8">
+      <div className="flex flex-wrap items-center gap-4 mb-8">
         <Button variant="ghost" size="icon" onClick={leaveSample} className="rounded-full"><ArrowLeft className="w-5 h-5" /></Button>
         <div>
           <h1 className="text-3xl font-bold font-display">{isEdit ? "Edit Sample" : "New Field Sample"}</h1>
           <p className="text-muted-foreground mt-1">Record accurate parameter data directly from the field.</p>
         </div>
+        <Button type="button" variant="outline" className="ml-auto" aria-pressed={editingParameters} aria-label={editingParameters ? "Done editing parameter layout" : "Edit parameter layout"} onClick={() => setEditingParameters(value => !value)}>{editingParameters ? "Done" : "Edit"}</Button>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8 pb-20">
@@ -682,7 +684,7 @@ export default function SampleEntry() {
                 setValue("fields.elevation", point.elevation, { shouldDirty: true });
                 setValue("fields.altitude", point.elevation, { shouldDirty: true });
                 setValue("fields.elevationAccuracy", null, { shouldDirty: true });
-              }} />} collectionDate={watch("fields.collectionDate")} onCollectionDateChange={(value: string) => setValue("fields.collectionDate", value, { shouldDirty: true })} register={register} errors={errors} order={basicOrder} onOrderChange={(order: string[]) => { sheetLayoutEdited.current = true; setBasicOrder(order); }} />
+              }} />} collectionDate={watch("fields.collectionDate")} onCollectionDateChange={(value: string) => setValue("fields.collectionDate", value, { shouldDirty: true })} register={register} errors={errors} order={basicOrder} onOrderChange={editingParameters ? (order: string[]) => { sheetLayoutEdited.current = true; setBasicOrder(order); } : undefined} />
               {Number.isFinite(watch("fields.gpsAccuracy")) && <p className="text-sm text-muted-foreground">GPS estimated accuracy: ±{watch("fields.gpsAccuracy")} m. For a better fix, stay still with a clear view of the sky and enable Precise Location.</p>}
               {(
                 <Button type="button" variant="outline" size="sm" className="gap-2" disabled={gpsStatus === "loading"} onClick={captureGps}>
@@ -707,7 +709,7 @@ export default function SampleEntry() {
                 <h3 className="text-lg font-display font-semibold">Parameters</h3>
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" variant="outline" size="sm" onClick={saveAsDefault}><BookmarkCheck className="w-4 h-4 mr-2" />Set as default</Button>
-                  {hiddenParameters.length > 0 && <Button type="button" variant="outline" size="sm" onClick={() => { sheetLayoutEdited.current = true; setHiddenParameters([]); }}>Restore removed parameters</Button>}
+                  {editingParameters && hiddenParameters.length > 0 && <Button type="button" variant="outline" size="sm" onClick={() => { sheetLayoutEdited.current = true; setHiddenParameters([]); }}>Restore removed parameters</Button>}
                   <Button type="button" variant="outline" size="sm" onClick={addCustomParam}><Plus className="w-4 h-4 mr-2" />Add Parameter</Button>
                 </div>
               </div>
@@ -715,11 +717,11 @@ export default function SampleEntry() {
                 const extraFields = customParams.map(param => <div key={param.id} className="space-y-2">
                   <div className="flex gap-2">
                     <Input aria-label="Custom parameter name" value={param.label} onChange={e => updateCustomParam(param.id, "label", e.target.value)} placeholder="Parameter name" />
-                    <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${param.label || "custom parameter"}`} onClick={() => removeCustomParam(param.id)}><X className="w-4 h-4" /></Button>
+                    {editingParameters && <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${param.label || "custom parameter"}`} onClick={() => removeCustomParam(param.id)}><X className="w-4 h-4" /></Button>}
                   </div>
                   <Input aria-label={`${param.label || "Custom parameter"} value`} value={param.value} onChange={e => updateCustomParam(param.id, "value", e.target.value)} placeholder="Value (e.g. 7.2, Present, 42 mg/L)" />
                 </div>);
-                const props = { register, hiddenParameters, onRemoveParameter: (key: string) => { sheetLayoutEdited.current = true; setHiddenParameters(current => [...new Set([...current, key])]); }, order: parameterOrder, onOrderChange: (order: string[]) => { sheetLayoutEdited.current = true; setParameterOrder(order); }, extraFields };
+                const props = { register, hiddenParameters, onRemoveParameter: editingParameters ? (key: string) => { sheetLayoutEdited.current = true; setHiddenParameters(current => [...new Set([...current, key])]); } : undefined, order: parameterOrder, onOrderChange: editingParameters ? (order: string[]) => { sheetLayoutEdited.current = true; setParameterOrder(order); } : undefined, extraFields };
                 if (currentType === "water") return <WaterFields {...props} />;
                 if (currentType === "rock") return <RockFields {...props} />;
                 if (currentType === "soil_sand") return <SoilFields {...props} />;
