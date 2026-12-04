@@ -329,3 +329,6 @@ checks or scan the entire repository merely to start a new conversation.
 ## Dec 3 — Compact iOS map export actions
 - Native iOS map Export and Open in Google Earth now share half-width row, with wrapping labels and minimum44px button height. Other platforms retain layout; action handlers unchanged.
 - Production build and whitespace check passed; iOS assets copied. No simulator/device visual check or installed build.
+
+## Dec 3 — Correct iOS map action widths
+- Clarified requested layout: Export and Open in Google Earth fill one full row in two equal-width columns. Replaces previous half-row group. Build passed; iOS assets copied, no device installation.

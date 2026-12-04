@@ -1066,7 +1066,7 @@ export default function MapViewPage() {
             </p>
           </div>
           <div className={isIos ? "flex w-full min-w-0 flex-col gap-2" : "flex min-w-0 max-w-full flex-col sm:flex-row sm:flex-wrap gap-2"}>
-            <div className={isIos ? "grid w-1/2 min-w-0 grid-cols-[1fr_2fr] gap-2" : "contents"}>
+            <div className={isIos ? "grid w-full min-w-0 grid-cols-2 gap-2" : "contents"}>
               <Button className={isIos ? "h-auto min-h-11 min-w-0 whitespace-normal px-1 py-2 text-xs leading-tight" : undefined} onClick={startMapExport} disabled={exportBusy || exportMode}>Export</Button>
               <Button className={isIos ? "h-auto min-h-11 min-w-0 whitespace-normal px-1 py-2 text-xs leading-tight" : undefined} variant="outline" onClick={handleGoogleEarth} disabled={earthBusy}>{earthBusy ? "Preparing…" : "Open in Google Earth"}</Button>
             </div>
