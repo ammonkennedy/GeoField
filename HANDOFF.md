@@ -325,3 +325,7 @@ checks or scan the entire repository merely to start a new conversation.
 ## Dec 3 — Scope sample layout editing to Parameters
 - Moved Edit/Done beside Add Parameter. Basic Information no longer receives reorder callback; date/time/location inputs still work normally and saved ordering is preserved. Only Parameters show layout controls.
 - Production build and diff whitespace check passed; copied native assets, no device installation. Website publishing follows.
+
+## Dec 3 — Compact iOS map export actions
+- Native iOS map Export and Open in Google Earth now share half-width row, with wrapping labels and minimum44px button height. Other platforms retain layout; action handlers unchanged.
+- Production build and whitespace check passed; iOS assets copied. No simulator/device visual check or installed build.
