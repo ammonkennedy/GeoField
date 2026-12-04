@@ -321,3 +321,7 @@ checks or scan the entire repository merely to start a new conversation.
 - Added top-of-sheet Edit/Done toggle. Basic/type/custom reorder and remove controls hidden initially; shown only in edit mode. Restore removed parameters also gated. Input values and Add Parameter/Set as default remain available; no saved data/default semantics changed. Mode resets for another sample/type.
 - Typecheck and production build passed; native assets refreshed, no phone installation. Website publishing follows.
 - Deployment239 for 8a116bc completed BUILD/DEPLOY/VERIFY SUCCEED. Both domains HTTP200 serving index-PyQwM-yE.js with Edit/Done layout toggle. No phone installation performed.
+
+## Dec 3 — Scope sample layout editing to Parameters
+- Moved Edit/Done beside Add Parameter. Basic Information no longer receives reorder callback; date/time/location inputs still work normally and saved ordering is preserved. Only Parameters show layout controls.
+- Production build and diff whitespace check passed; copied native assets, no device installation. Website publishing follows.

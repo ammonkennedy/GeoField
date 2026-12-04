@@ -651,7 +651,6 @@ export default function SampleEntry() {
           <h1 className="text-3xl font-bold font-display">{isEdit ? "Edit Sample" : "New Field Sample"}</h1>
           <p className="text-muted-foreground mt-1">Record accurate parameter data directly from the field.</p>
         </div>
-        <Button type="button" variant="outline" className="ml-auto" aria-pressed={editingParameters} aria-label={editingParameters ? "Done editing parameter layout" : "Edit parameter layout"} onClick={() => setEditingParameters(value => !value)}>{editingParameters ? "Done" : "Edit"}</Button>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8 pb-20">
@@ -684,7 +683,7 @@ export default function SampleEntry() {
                 setValue("fields.elevation", point.elevation, { shouldDirty: true });
                 setValue("fields.altitude", point.elevation, { shouldDirty: true });
                 setValue("fields.elevationAccuracy", null, { shouldDirty: true });
-              }} />} collectionDate={watch("fields.collectionDate")} onCollectionDateChange={(value: string) => setValue("fields.collectionDate", value, { shouldDirty: true })} register={register} errors={errors} order={basicOrder} onOrderChange={editingParameters ? (order: string[]) => { sheetLayoutEdited.current = true; setBasicOrder(order); } : undefined} />
+              }} />} collectionDate={watch("fields.collectionDate")} onCollectionDateChange={(value: string) => setValue("fields.collectionDate", value, { shouldDirty: true })} register={register} errors={errors} order={basicOrder} />
               {Number.isFinite(watch("fields.gpsAccuracy")) && <p className="text-sm text-muted-foreground">GPS estimated accuracy: ±{watch("fields.gpsAccuracy")} m. For a better fix, stay still with a clear view of the sky and enable Precise Location.</p>}
               {(
                 <Button type="button" variant="outline" size="sm" className="gap-2" disabled={gpsStatus === "loading"} onClick={captureGps}>
@@ -711,6 +710,7 @@ export default function SampleEntry() {
                   <Button type="button" variant="outline" size="sm" onClick={saveAsDefault}><BookmarkCheck className="w-4 h-4 mr-2" />Set as default</Button>
                   {editingParameters && hiddenParameters.length > 0 && <Button type="button" variant="outline" size="sm" onClick={() => { sheetLayoutEdited.current = true; setHiddenParameters([]); }}>Restore removed parameters</Button>}
                   <Button type="button" variant="outline" size="sm" onClick={addCustomParam}><Plus className="w-4 h-4 mr-2" />Add Parameter</Button>
+                  <Button type="button" variant="outline" size="sm" aria-pressed={editingParameters} aria-label={editingParameters ? "Done editing parameter layout" : "Edit parameter layout"} onClick={() => setEditingParameters(value => !value)}>{editingParameters ? "Done" : "Edit"}</Button>
                 </div>
               </div>
               {(() => {
