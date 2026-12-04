@@ -1119,7 +1119,27 @@ export default function MapViewPage() {
                 </div>
               )}
             </form>
-            <DatasetMultiSelect options={datasetChoices} identities={localDatasets} value={selectedFolderId} onChange={selection => { fitMarkersRequested.current = true; setSelectedFolderId(selection); }} />
+            <div className="grid w-full min-w-0 grid-cols-2 gap-2">
+              <div className="min-w-0 [&>button]:w-full">
+                <DatasetMultiSelect options={datasetChoices} identities={localDatasets} value={selectedFolderId} onChange={selection => { fitMarkersRequested.current = true; setSelectedFolderId(selection); }} />
+              </div>
+              <div className="relative min-w-0 w-full">
+                <select
+                  aria-label="Overlays"
+                  className="w-full min-w-0 max-w-full flex items-center pl-8 pr-4 h-10 rounded-lg border border-border bg-card text-sm font-medium shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none"
+                  value={overlayLayer}
+                  onChange={(e) => { setOverlayLayer(e.target.value as OverlayLayer); setGeoInfo(null); }}
+                >
+                  <option value="none">No Overlay</option>
+                  <option value="geology">Regional Geology</option>
+                  <option value="soil">Soil Types</option>
+                  <option value="prism">PRISM Climate Data</option>
+                  <option value="faults">Active Faults</option>
+                  <option value="trails">Hiking Trails and Tracks</option>
+                </select>
+                <Layers className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1155,22 +1175,6 @@ export default function MapViewPage() {
             {terrain ? "3D Terrain" : "2D Map"}
           </button>
 
-          {/* Overlay */}
-          <div className="relative min-w-0 max-w-full">
-            <select
-              className="max-w-full flex items-center pl-8 pr-4 h-9 rounded-lg border border-border bg-card text-sm font-medium shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none"
-              value={overlayLayer}
-              onChange={(e) => { setOverlayLayer(e.target.value as OverlayLayer); setGeoInfo(null); }}
-            >
-              <option value="none">No Overlay</option>
-              <option value="geology">Regional Geology</option>
-              <option value="soil">Soil Types</option>
-              <option value="prism">PRISM Climate Data</option>
-              <option value="faults">Active Faults</option>
-              <option value="trails">Hiking Trails and Tracks</option>
-            </select>
-            <Layers className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
-          </div>
           {overlayLayer === "geology" && (
             <label className="flex min-w-36 items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm">
               Geology opacity

@@ -332,3 +332,7 @@ checks or scan the entire repository merely to start a new conversation.
 
 ## Dec 3 — Correct iOS map action widths
 - Clarified requested layout: Export and Open in Google Earth fill one full row in two equal-width columns. Replaces previous half-row group. Build passed; iOS assets copied, no device installation.
+
+## Dec 3 — Pair map Projects and Overlays
+- Moved overlay selector beside project selector into equal-width columns filling the row. Both triggers match height; selection handlers/options unchanged. Shared web/native layout.
+- Production build passed; native assets refreshed. No device visual test or website deployment in this change.
