@@ -1,3 +1,4 @@
+import { releaseIdenticalAccountBackups } from "@/lib/durable-storage";
 import { initializeAccountPreferences } from "@/lib/account-preferences";
 import { useEffect, useState } from "react";
 import { initializeSampleCache } from "@/lib/sample-cache-storage";
@@ -31,7 +32,12 @@ function TrackStorageReady({ children }: { children: React.ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    Promise.resolve().then(() => { initializeAccountPreferences(); return Promise.all([initializeTrackStorage(), initializeSampleCache()]); }).then(() => { if (!cancelled) setReady(true); })
+    Promise.resolve().then(async () => {
+      releaseIdenticalAccountBackups();
+      // Move legacy sample/track data out of localStorage before importing settings.
+      await Promise.all([initializeTrackStorage(), initializeSampleCache()]);
+      initializeAccountPreferences();
+    }).then(() => { if (!cancelled) setReady(true); })
       .catch(error => { if (!cancelled) setError(error?.message || "Could not load saved data."); });
     return () => { cancelled = true; };
   }, [attempt]);

@@ -1,4 +1,4 @@
-import { accountCollectionKey } from "./storage-account.ts";
+import { accountCollectionKey, getStorageAccountId } from "./storage-account.ts";
 const BACKUP_SUFFIX = "__backup";
 
 /** Never silently replace unreadable data with an empty collection. */
@@ -38,8 +38,9 @@ export function writeDurableArray<T>(key: string, items: T[]) {
   }
   try { localStorage.setItem(key, serialized); }
   catch (error) {
-    if (!isStorageQuotaError(error) || !primaryValid) throw error;
-    localStorage.removeItem(`${key}${BACKUP_SUFFIX}`);
+    if (!isStorageQuotaError(error)) throw error;
+    if (primaryValid) localStorage.removeItem(`${key}${BACKUP_SUFFIX}`);
+    releaseIdenticalAccountBackups();
     // If this also fails, the previous primary is still intact.
     localStorage.setItem(key, serialized);
   }
@@ -51,4 +52,25 @@ export function writeDurableArray<T>(key: string, items: T[]) {
 
 function isStorageQuotaError(error: unknown): boolean {
   return error instanceof Error && (error.name === "QuotaExceededError" || error.name === "NS_ERROR_DOM_QUOTA_REACHED");
+}
+
+/** Reclaim only byte-identical array backups owned by the active account.
+ * Never discard a different revision, an unreadable primary, or another account.
+ */
+export function releaseIdenticalAccountBackups() {
+  const account = getStorageAccountId();
+  if (!account) return;
+  const suffix = `:account:${account}${BACKUP_SUFFIX}`;
+  const keys: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key?.startsWith("geofield_") && key.endsWith(suffix)) keys.push(key);
+  }
+  for (const backupKey of keys) {
+    const primaryKey = backupKey.slice(0, -BACKUP_SUFFIX.length);
+    const primary = localStorage.getItem(primaryKey);
+    if (primary === null || primary !== localStorage.getItem(backupKey)) continue;
+    try { if (!Array.isArray(JSON.parse(primary))) continue; } catch { continue; }
+    localStorage.removeItem(backupKey);
+  }
 }

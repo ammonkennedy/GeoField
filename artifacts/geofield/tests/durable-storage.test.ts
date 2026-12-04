@@ -86,3 +86,28 @@ test('first save succeeds when there is space for one copy but not two', () => {
  writeDurableArray('items', [{id:1}]);
  assert.deepEqual(readDurableArray('items'), [{id:1}]);
 });
+
+test('new collection can reclaim identical account backups without removing originals or other revisions', () => {
+ const s = setup();
+ s.values.set('geofield-account:pool', JSON.stringify({user:{id:'a'}}));
+ s.values.set('geofield_legacy_data_owner', 'a');
+ const primary = 'geofield_strike_dip:account:a';
+ const large = JSON.stringify([{notes:'x'.repeat(1000)}]);
+ s.values.set(primary, large); s.values.set(primary+'__backup', large);
+ s.values.set('geofield_trips:account:a', '[1]'); s.values.set('geofield_trips:account:a__backup', '[2]');
+ s.values.set('geofield_trips:account:b', '[3]'); s.values.set('geofield_trips:account:b__backup', '[3]');
+ s.values.set('geofield_stereonets:account:a', 'broken'); s.values.set('geofield_stereonets:account:a__backup', '[4]');
+ const limit = [...s.values.values()].join('').length;
+ localStorage.setItem = (key,value) => {
+  const next = new Map(s.values); next.set(key,value);
+  if ([...next.values()].join('').length > limit) throw new DOMException('full','QuotaExceededError');
+  s.values.set(key,value);
+ };
+ writeDurableArray('geofield_offline_queue', [{id:'new'}]);
+ assert.deepEqual(readDurableArray('geofield_offline_queue'), [{id:'new'}]);
+ assert.equal(s.values.get(primary), large);
+ assert.equal(s.values.has(primary+'__backup'), false);
+ assert.equal(s.values.get('geofield_trips:account:a__backup'), '[2]');
+ assert.equal(s.values.get('geofield_trips:account:b__backup'), '[3]');
+ assert.equal(s.values.get('geofield_stereonets:account:a__backup'), '[4]');
+});

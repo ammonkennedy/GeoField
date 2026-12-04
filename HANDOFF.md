@@ -336,3 +336,8 @@ checks or scan the entire repository merely to start a new conversation.
 ## Dec 3 — Pair map Projects and Overlays
 - Moved overlay selector beside project selector into equal-width columns filling the row. Both triggers match height; selection handlers/options unchanged. Shared web/native layout.
 - Production build passed; native assets refreshed. No device visual test or website deployment in this change.
+
+## Dec 3 — Quota reported immediately after iPhone update
+- User clarified no input action, error on opening updated iPhone app. Found startup rewrote unchanged committed sample cache and imported settings before large legacy caches migrated. Cache initialization now skips unchanged put; startup migrates samples/tracks before preferences.
+- Startup and quota retry reclaim only byte-identical valid array backups for active account. Original records, differing recovery revisions, corrupt-primary backups and other accounts preserved. No device storage inspected; exact phone error source unconfirmed. OS storage limits still apply.
+- 24 targeted storage/preferences tests passed; added reopen-under-quota assertion and reran sample-cache tests. Typecheck/build passed; native assets copied. No phone installation or website deployment. Unrelated Xcode project change preserved.

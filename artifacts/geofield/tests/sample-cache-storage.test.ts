@@ -42,6 +42,9 @@ test('database failure preserves legacy bytes and failed writes preserve committ
   const original = IDBObjectStore.prototype.put;
   IDBObjectStore.prototype.put = function () { throw new DOMException('full', 'QuotaExceededError'); };
   try {
+    // Reopening after an app update must work even when new writes hit quota.
+    await initializeSampleCache(true);
+    assert.deepEqual(readSampleCache(), [{id:'saved'}]);
     await assert.rejects(mutateSampleCache(() => [{id:'unsaved'}]), /full/);
     assert.deepEqual(readSampleCache(), [{id:'saved'}]);
     values.set('geofield-account:pool', JSON.stringify({user:{id:'migrating'}}));

@@ -44,8 +44,10 @@ async function transact(id: string, update: (previous: any[] | undefined) => any
       request.onsuccess = () => {
         try {
           assertStorageAccount(id);
-          result = update(request.result);
-          store.put(result, id);
+          const previous = request.result;
+          result = update(previous);
+          // Startup reads must not rewrite a large, already committed cache.
+          if (result !== previous) store.put(result, id);
         } catch (error) { failure = error; tx.abort(); }
       };
       tx.oncomplete = () => { memory.set(id, structuredClone(result)); resolve(result); };
