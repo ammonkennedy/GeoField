@@ -16,7 +16,7 @@ export function syncRecordAsFolder(record: FieldNote): NoteFolder {
 }
 interface FolderSyncStore {
   load: () => NoteFolder[];
-  save: (folders: NoteFolder[]) => void;
+  save: (folders: NoteFolder[]) => void | Promise<void>;
   list: () => Promise<NoteFolder[]>;
   get: (id: string) => Promise<NoteFolder | null>;
   write: (folder: NoteFolder, exists: boolean) => Promise<NoteFolder>;

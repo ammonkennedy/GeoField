@@ -1,4 +1,5 @@
-import { readDurableArray, writeDurableArray } from "./durable-storage.ts";
+import { withRecordEdit } from "./record-storage.ts";
+import { readRecordArray as readDurableArray, writeRecordArray } from "./record-storage.ts";
 
 /** The existing photos collection also carries videos; missing kind means photo. */
 export interface NotePhoto {
@@ -26,18 +27,19 @@ const key = (accountId: string) => `geofield_field_notes:${accountId}`;
 export function loadFieldNotes(accountId: string): FieldNote[] {
   return accountId ? readDurableArray<FieldNote>(key(accountId)) : [];
 }
-export function storeFieldNotes(accountId: string, notes: FieldNote[]) {
+export async function storeFieldNotes(accountId: string, notes: FieldNote[]) {
   if (!accountId) throw new Error("Sign in to save field notes.");
-  writeDurableArray(key(accountId), notes);
+  await writeRecordArray(key(accountId), notes);
   window.dispatchEvent(new Event(FIELD_NOTES_UPDATED));
 }
-export function createFieldNote(accountId: string) {
+export async function createFieldNote(accountId: string) {
   const now = new Date().toISOString();
   const note: FieldNote = { id: crypto.randomUUID(), title: "", body: "", photos: [], createdAt: now, updatedAt: now, localRevision: crypto.randomUUID() };
-  storeFieldNotes(accountId, [note, ...loadFieldNotes(accountId)]);
+  await storeFieldNotes(accountId, [note, ...loadFieldNotes(accountId)]);
   return note;
 }
-export function editFieldNote(accountId: string, id: string, update: (note: FieldNote) => FieldNote) {
+export async function editFieldNote(accountId: string, id: string, update: (note: FieldNote) => FieldNote) {
+  return withRecordEdit(key(accountId), async () => {
   let saved: FieldNote | undefined;
   const notes = loadFieldNotes(accountId).map((note) => {
     if (note.id !== id) return note;
@@ -45,8 +47,9 @@ export function editFieldNote(accountId: string, id: string, update: (note: Fiel
     return saved;
   });
   if (!saved) throw new Error("This field note is no longer available.");
-  storeFieldNotes(accountId, notes);
+  await storeFieldNotes(accountId, notes);
   return saved;
+  });
 }
 
 export function prepareNotePhoto(file: File): Promise<string> {

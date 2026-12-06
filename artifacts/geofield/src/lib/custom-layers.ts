@@ -35,25 +35,25 @@ export function loadCustomLayers(): CustomMapLayer[] {
   return loadAccountPreferences().filter(item => item.key.startsWith("map-layer:") && item.value).map(item => item.value as CustomMapLayer);
 }
 
-export function saveCustomLayers(layers: CustomMapLayer[]) {
+export async function saveCustomLayers(layers: CustomMapLayer[]) {
   const previous = new Map(loadCustomLayers().map(layer => [layer.id, layer]));
   for (const layer of layers) {
-    if (JSON.stringify(previous.get(layer.id)) !== JSON.stringify(layer)) writeAccountPreference(`map-layer:${layer.id}`, layer);
+    if (JSON.stringify(previous.get(layer.id)) !== JSON.stringify(layer)) await writeAccountPreference(`map-layer:${layer.id}`, layer);
     previous.delete(layer.id);
   }
-  for (const id of previous.keys()) writeAccountPreference(`map-layer:${id}`, null);
+  for (const id of previous.keys()) await writeAccountPreference(`map-layer:${id}`, null);
   window.dispatchEvent(new Event("custom-layers-updated"));
 }
 
-export function addCustomLayer(layer: CustomMapLayer) {
+export async function addCustomLayer(layer: CustomMapLayer) {
   const all = loadCustomLayers();
   all.push(layer);
-  saveCustomLayers(all);
+  await saveCustomLayers(all);
 }
 
-export function deleteCustomLayer(id: string) {
+export async function deleteCustomLayer(id: string) {
   const all = loadCustomLayers().filter((l) => l.id !== id);
-  saveCustomLayers(all);
+  await saveCustomLayers(all);
 }
 
 function featureCollection(features: LayerFeature[]): FeatureCollection {

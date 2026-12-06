@@ -62,6 +62,7 @@ export async function syncTrackRecords(store: Store) {
     const snapshots = (await store.list()).map(validateTrackSnapshot).sort((a,b) => a.revision.localeCompare(b.revision));
     const current = store.load();
     const merged = new Map(current.map(t => [t.id, t]));
+    const knownRevisions = new Set(current.map(t => t.cloudRevision).filter(Boolean));
     // Deletion wins over stale or concurrent revisions of the same track.
     // Retain tombstones so a later device upload cannot resurrect the route.
     for (const snapshot of snapshots.filter(s => s.track.deletedAt)) {
@@ -74,7 +75,7 @@ export async function syncTrackRecords(store: Store) {
       const originalId = snapshot.track.id;
       const local = merged.get(originalId);
       if (snapshot.track.deletedAt || local?.deletedAt) continue;
-      const known = current.find(t => t.cloudRevision === snapshot.revision);
+      const known = knownRevisions.has(snapshot.revision);
       if (known) { usedIds.add(originalId); continue; }
       const conflict = usedIds.has(originalId) || Boolean(local?.localRevision) || originalId === store.activeId();
       const id = conflict ? `${originalId}-branch-${snapshot.revision}` : originalId;

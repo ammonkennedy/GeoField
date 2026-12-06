@@ -1,4 +1,4 @@
-import { readDurableArray, writeDurableArray } from './durable-storage.ts';
+import { archiveLegacyPreferences, legacyPreferenceOwner, readRecordArray as readDurableArray, writeRecordArray } from './record-storage.ts';
 import { assertStorageAccount, getStorageAccountId } from './storage-account.ts';
 
 export const ACCOUNT_PREFERENCES_UPDATED = 'account-preferences-updated';
@@ -23,8 +23,8 @@ function notify() {
     window.dispatchEvent(new Event('custom-layers-updated'));
   }
 }
-function store(items: AccountPreference[]) { writeDurableArray(KEY, items); notify(); }
-export function writeAccountPreference(key: string, value: unknown) {
+async function store(items: AccountPreference[]) { await writeRecordArray(KEY, items); notify(); }
+export async function writeAccountPreference(key: string, value: unknown) {
   assertStorageAccount(getStorageAccountId());
   const all = loadAccountPreferences();
   const prior = all.find(item => item.key === key);
@@ -32,7 +32,7 @@ export function writeAccountPreference(key: string, value: unknown) {
   validatePreference(entry);
   if (value === undefined) throw new Error("Settings must contain a value.");
   // Validate serializability before acknowledging a save.
-  store([...all.filter(item => item.key !== key), entry]);
+  await store([...all.filter(item => item.key !== key), entry]);
 }
 export function newerPreference(a: AccountPreference, b: AccountPreference) {
   return a.updatedAt !== b.updatedAt ? a.updatedAt > b.updatedAt : a.revision > b.revision;
@@ -45,13 +45,13 @@ export function validatePreference(value: unknown): AccountPreference {
   return { key: item.key, value: item.value, revision: item.revision, updatedAt: item.updatedAt };
 }
 /** Never overwrite an edit made while a different revision was uploading. */
-export function acknowledgePreference(entry: AccountPreference) {
+export async function acknowledgePreference(entry: AccountPreference) {
   const all = loadAccountPreferences();
   const current = all.find(item => item.key === entry.key);
   if (current?.revision !== entry.revision) return;
-  store(all.map(item => item.key === entry.key ? { ...item, pending: false, legacy: false } : item));
+  await store(all.map(item => item.key === entry.key ? { ...item, pending: false, legacy: false } : item));
 }
-export function mergeAccountPreferences(remote: AccountPreference[]) {
+export async function mergeAccountPreferences(remote: AccountPreference[]) {
   const all = loadAccountPreferences();
   const byKey = new Map(all.map(item => [item.key, item]));
   for (const entry of remote) {
@@ -60,13 +60,13 @@ export function mergeAccountPreferences(remote: AccountPreference[]) {
     if (!prior || prior.legacy || newerPreference(entry, prior)) byKey.set(entry.key, { ...entry, pending: false });
   }
   const next = [...byKey.values()];
-  if (JSON.stringify(next) !== JSON.stringify(all)) store(next);
+  if (JSON.stringify(next) !== JSON.stringify(all)) await store(next);
 }
 
-/** Import old device defaults once for their owner; keep original bytes intact.
+/** Import old device defaults once for their owner; archive original bytes before reclaiming browser storage.
  * Imported defaults rank below explicit account saves and existing cloud settings.
  */
-export function initializeAccountPreferences() {
+export async function initializeAccountPreferences() {
   const account = getStorageAccountId();
   if (!account) return;
   const all = loadAccountPreferences();
@@ -78,18 +78,22 @@ export function initializeAccountPreferences() {
     all.push(entry);
     present.add(key);
   };
-  const parse = (key: string) => {
+  const originals: [string, string][] = [];
+  const readLegacy = (key: string) => {
     const raw = localStorage.getItem(key);
+    if (raw !== null) originals.push([key, raw]);
+    return raw;
+  };
+  const parse = (key: string) => {
+    const raw = readLegacy(key);
     if (raw === null) return undefined;
     try { return JSON.parse(raw); } catch { throw new Error('Saved device settings could not be read. Original settings have been preserved.'); }
   };
-  const ownerKey = 'geofield_preferences_legacy_owner';
-  const owner = localStorage.getItem(ownerKey) ?? localStorage.getItem('geofield_legacy_data_owner') ?? account;
-  if (!localStorage.getItem(ownerKey)) localStorage.setItem(ownerKey, owner);
+  const owner = await legacyPreferenceOwner();
   if (owner === account) {
     const sheets = parse('geofield_custom_param_templates') ?? {};
     for (const [type, value] of Object.entries(sheets)) add(`sample-sheet:${type}`, Array.isArray(value) ? { labels: value } : value);
-    const north = localStorage.getItem('geofield_north_reference');
+    const north = readLegacy('geofield_north_reference');
     if (north === 'true' || north === 'magnetic') add('north-reference', north);
     for (const layer of parse('geofield_custom_layers') ?? []) add(`map-layer:${layer.id}`, layer);
     for (let i = 0; i < localStorage.length; i++) {
@@ -101,5 +105,6 @@ export function initializeAccountPreferences() {
   for (const entry of readDurableArray<any>('geofield_export_defaults')) add(`export-default:${entry.key}`, entry);
   const presets = parse(`geofield-clinometer-presets:${account}`) ?? {};
   for (const [key, value] of Object.entries(presets)) add(`clinometer:${key}`, value);
-  if (all.length !== loadAccountPreferences().length) store(all);
+  if (all.length !== loadAccountPreferences().length) await store(all);
+  await archiveLegacyPreferences(originals, account);
 }

@@ -40,7 +40,7 @@ export function FolderDialog({
     onOpenChange(false);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
     if (!requireAccountForSave(authData?.user, setLocation)) return;
@@ -48,7 +48,7 @@ export function FolderDialog({
     // Local datasets are what make the app usable before the backend folder API exists.
     if (folder && ((folder as any).isLocal || (typeof folder.id === "number" && folder.id < 0))) {
       try {
-        updateLocalDataset(Number(folder.id), { name, description });
+        await updateLocalDataset(Number(folder.id), { name, description });
         toast({ title: "Project updated" });
         finish();
       } catch {
@@ -59,7 +59,7 @@ export function FolderDialog({
 
     if (!folder) {
       try {
-        const created = createLocalDataset({ name, description });
+        const created = await createLocalDataset({ name, description });
         onCreated?.(created);
       } catch {
         toast({ title: "Project could not be saved", description: "Check available device storage and try again.", variant: "destructive" });
@@ -71,7 +71,7 @@ export function FolderDialog({
     }
 
     try {
-      editCloudDatasetOffline(folder.id, { name, description });
+      await editCloudDatasetOffline(folder.id, { name, description });
       toast({ title: "Project updated", description: "Saved on this device and queued for sync." });
       finish();
     } catch (error) {

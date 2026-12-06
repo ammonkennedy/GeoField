@@ -141,7 +141,7 @@ export async function importProjectBundle(value: unknown, accountId: string) {
     mediaById.set(media.id, media);
     importedMedia.set(media.id, stored.storageKey);
   }
-  const dataset = createLocalDataset({ name: bundle.project.name, description: bundle.project.description });
+  const dataset = await createLocalDataset({ name: bundle.project.name, description: bundle.project.description });
   const now = new Date().toISOString();
   const importedSamples: QueuedSample[] = bundle.samples.map(sample => {
     const fields = structuredClone(sample.fields);
@@ -187,10 +187,10 @@ export async function importProjectBundle(value: unknown, accountId: string) {
   });
   assertStorageAccount(accountId);
   await storeTracks(tracks);
-  setQueue([...getQueue(true), ...importedSamples]);
-  saveMeasurements([...loadMeasurements(true), ...measurements]);
-  saveTrips([...loadTrips(true), ...trips]);
-  storeStereonets([...loadStereonets(true), ...stereonets]);
+  await setQueue([...getQueue(true), ...importedSamples]);
+  await saveMeasurements([...loadMeasurements(true), ...measurements]);
+  await saveTrips([...loadTrips(true), ...trips]);
+  await storeStereonets([...loadStereonets(true), ...stereonets]);
   assertStorageAccount(accountId);
   return dataset;
 }

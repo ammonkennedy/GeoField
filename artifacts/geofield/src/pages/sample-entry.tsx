@@ -516,10 +516,10 @@ export default function SampleEntry() {
   };
   const removeCustomParam = (id: string) => { sheetLayoutEdited.current = true; setCustomParams((prev) => prev.filter((p) => p.id !== id)); };
 
-  const saveAsDefault = () => {
+  const saveAsDefault = async () => {
     const namedParams = customParams.filter(p => p.label.trim());
     const labels = namedParams.map(p => p.label);
-    try { saveTemplate(currentType as SampleTypeId, { labels, customIds: namedParams.map(p => p.id), basicOrder, parameterOrder, hiddenParameters }); }
+    try { await saveTemplate(currentType as SampleTypeId, { labels, customIds: namedParams.map(p => p.id), basicOrder, parameterOrder, hiddenParameters }); }
     catch {
       toast({ title: "Default could not be saved", description: "Your current sheet is unchanged. Free device storage and try again.", variant: "destructive" });
       return;
@@ -604,12 +604,12 @@ export default function SampleEntry() {
         return;
       }
       assertStorageAccount(savingAccountId);
-      if (isOfflineEdit && queuedAtOpen) updateQueuedSample(queuedAtOpen.queuedId, payload, queuedAtOpen);
+      if (isOfflineEdit && queuedAtOpen) await updateQueuedSample(queuedAtOpen.queuedId, payload, queuedAtOpen);
       else {
         const cached = isEdit && id ? getCachedCloudSamples().find(sample => String(sample.id) === id) : undefined;
         const baseline = cached && sampleBaseline.current && sameSampleAfterUpload(cached, sampleBaseline.current)
           ? cached.updatedAt : sampleBaseline.current?.updatedAt;
-        enqueue(payload, isEdit && id ? id : undefined, baseline);
+        await enqueue(payload, isEdit && id ? id : undefined, baseline);
       }
       // Update the trip only after the complete sample is durable.
       if (plannedSiteId && processedFields.collectedAt) try {
@@ -620,7 +620,7 @@ export default function SampleEntry() {
           sites: Array.isArray(trip.sites) ? trip.sites.map((site: any) => site.id === plannedSiteId ? { ...site, collectedAt } : site) : [],
           updatedAt: trip.sites?.some((site: any) => site.id === plannedSiteId) ? collectedAt : trip.updatedAt,
         }));
-        saveTrips(updatedTrips);
+        await saveTrips(updatedTrips);
         window.dispatchEvent(new CustomEvent("trips-updated"));
       } catch {
         toast({ title: "Sample saved; trip update pending", description: "The sample is safe. Reopen the trip after syncing to refresh its collection status." });

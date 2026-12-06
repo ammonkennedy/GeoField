@@ -1,3 +1,4 @@
+import { removeAccountRecords } from "@/lib/record-storage";
 import { removeAccountNativeMedia } from "@/lib/media-storage";
 import { removeAccountSampleCache } from "@/lib/sample-cache-storage";
 import { restoreProjectContent } from "@/lib/project-deletion";
@@ -78,15 +79,15 @@ export default function AccountSettingsPage() {
   const restoreItem = async (item: CloudDeletedItem | LocalDeletedItem) => {
     if ("trashId" in item) {
       if (item.kind === "dataset") await restoreLocalDataset(item);
-      else if (item.kind === "measurement") restoreMeasurement(item);
+      else if (item.kind === "measurement") await restoreMeasurement(item);
       else if (["track", "trip", "stereonet"].includes(item.kind)) await restoreProjectContent(item, String(user?.id ?? ""));
       else if (item.data.projectDeletionRecovery) {
-        enqueue(item.data.payload);
-        removeLocalDeletedItem(item.trashId);
+        await enqueue(item.data.payload);
+        await removeLocalDeletedItem(item.trashId);
       }
       else {
-        setQueue([...getQueue(true).filter((queued) => queued.queuedId !== item.data.queuedId), { ...item.data, deletedAt: null, restore: true }]);
-        removeLocalDeletedItem(item.trashId);
+        await setQueue([...getQueue(true).filter((queued) => queued.queuedId !== item.data.queuedId), { ...item.data, deletedAt: null, restore: true }]);
+        await removeLocalDeletedItem(item.trashId);
       }
     } else {
       if (item.kind === "dataset") await restoreFolder(item.id);
@@ -101,7 +102,7 @@ export default function AccountSettingsPage() {
     setDeleteAccountError("");
     try {
       await deleteCurrentAccount();
-      if (user?.id) { await removeAccountTracks(String(user.id)); await removeAccountSampleCache(String(user.id)); await removeAccountNativeMedia(String(user.id)); removeAccountLocalData(String(user.id)); }
+      if (user?.id) { await removeAccountTracks(String(user.id)); await removeAccountSampleCache(String(user.id)); await removeAccountNativeMedia(String(user.id)); await removeAccountRecords(String(user.id)); removeAccountLocalData(String(user.id)); }
       queryClient.clear();
       window.location.assign("/login");
     } catch (error: any) {

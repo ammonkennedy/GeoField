@@ -14,7 +14,7 @@ export interface SyncTrip {
 }
 interface Store {
   load: () => SyncTrip[];
-  save: (trips: SyncTrip[]) => void;
+  save: (trips: SyncTrip[]) => void | Promise<void>;
   list: () => Promise<SyncTrip[]>;
   get: (id: string) => Promise<SyncTrip | null>;
   write: (trip: SyncTrip, exists: boolean) => Promise<SyncTrip>;
@@ -74,7 +74,7 @@ export async function syncTripRecords(store: Store) {
           );
         const current = store.load();
         if (!current.some((item) => item.id === saved.id))
-          store.save([
+          await store.save([
             ...current,
             {
               ...saved,
@@ -98,7 +98,7 @@ export async function syncTripRecords(store: Store) {
         throw new Error(
           "Cloud did not confirm all trip details. Your complete trip remains pending.",
         );
-      store.save(
+      await store.save(
         store
           .load()
           .map((latest) =>
@@ -127,7 +127,7 @@ export async function syncTripRecords(store: Store) {
     if (!local || Date.parse(trip.updatedAt) > Date.parse(local.updatedAt))
       merged.set(trip.id, { ...trip, cloudUpdatedAt: trip.updatedAt });
   }
-  store.save([...merged.values()]);
+  await store.save([...merged.values()]);
   if (errors.length)
     throw new AggregateError(
       errors,

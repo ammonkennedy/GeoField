@@ -6,25 +6,25 @@ import { enqueue, getQueue, setQueue, updateQueuedSample, deleteQueuedSample } f
 import { cacheCloudSamples } from '../src/lib/cloud-samples.ts';
 const payload = { sampleType: 'water', sampleId: 'EC-001', folderId: null, fields: { ph: 7 } };
 test('an open offline sheet can be saved after its queue item finishes syncing', async () => {
-  await storage(); const opened = enqueue(payload); setQueue([]);
+  await storage(); const opened = await enqueue(payload); await setQueue([]);
   await cacheCloudSamples([{ id: opened.queuedId, ...payload, updatedAt: '2026-11-11T12:00:00Z' } as any]);
-  updateQueuedSample(opened.queuedId, { ...payload, fields: { ph: 6.5 } }, opened);
+  await updateQueuedSample(opened.queuedId, { ...payload, fields: { ph: 6.5 } }, opened);
   const pending = getQueue()[0];
   assert.equal(pending.targetId, opened.queuedId);
   assert.equal(pending.baseUpdatedAt, '2026-11-11T12:00:00Z');
   assert.equal(pending.payload.fields.ph, 6.5);
 });
 test('stale sample sheet cannot overwrite a newer local edit or deletion', async () => {
-  await storage(); const opened = enqueue(payload);
-  updateQueuedSample(opened.queuedId, { ...payload, fields: { ph: 8 } });
-  assert.throws(() => updateQueuedSample(opened.queuedId, payload, opened), /changed/);
+  await storage(); const opened = await enqueue(payload);
+  await updateQueuedSample(opened.queuedId, { ...payload, fields: { ph: 8 } });
+  await assert.rejects(async () => await updateQueuedSample(opened.queuedId, payload, opened), /changed/);
   assert.equal(getQueue()[0].payload.fields.ph, 8);
-  deleteQueuedSample(opened.queuedId);
-  assert.throws(() => updateQueuedSample(opened.queuedId, payload, opened), /deleted/);
+  await deleteQueuedSample(opened.queuedId);
+  await assert.rejects(async () => await updateQueuedSample(opened.queuedId, payload, opened), /deleted/);
 });
 test('if the original queue and cloud ID are unavailable, preserve a new recovery record', async () => {
-  await storage(); const opened = enqueue(payload); setQueue([]);
-  updateQueuedSample(opened.queuedId, payload, opened);
+  await storage(); const opened = await enqueue(payload); await setQueue([]);
+  await updateQueuedSample(opened.queuedId, payload, opened);
   assert.equal(getQueue()[0].targetId, undefined);
   assert.match(getQueue()[0].payload.sampleId, /recovered edit/);
 });
@@ -37,7 +37,7 @@ test('water samples and cloud cache survive 30 days of repeated storage reopens'
   try {
     for (let day = 1; day <= 30; day++) {
       Date.now = () => start + day * 86400000;
-      enqueue({ ...payload, sampleId: `EC-${day}`, fields: { ph: 0, temperature: 12.5, location: '-0.1234567, -78.1234567', customParams: [{ label: 'Bottle', value: `00${day}` }], media: [{ localKey: `photo-${day}`, kind: 'photo' }] } });
+      await enqueue({ ...payload, sampleId: `EC-${day}`, fields: { ph: 0, temperature: 12.5, location: '-0.1234567, -78.1234567', customParams: [{ label: 'Bottle', value: `00${day}` }], media: [{ localKey: `photo-${day}`, kind: 'photo' }] } });
       await cacheCloudSamples([{ id: `cloud-${day}`, ...payload, updatedAt: new Date(Date.now()).toISOString() } as any]);
       for (let launch = 0; launch < 4; launch++) {
         // Serialize and reconstruct the backing store, discarding its object identity.
@@ -64,9 +64,9 @@ test('water samples and cloud cache survive 30 days of repeated storage reopens'
 test('adding a camera-roll photo after the previous photo synced keeps the original cloud revision', async () => {
   await storage();
   const original = { ...payload, fields: { ph: 7, media: [{ id: 'photo1', kind: 'photo', storageKey: 'local-photo1' }] } };
-  const opened = enqueue(original); setQueue([]);
+  const opened = await enqueue(original); await setQueue([]);
   await cacheCloudSamples([{ id: opened.queuedId, ...original, fields: { ph: 7, media: [{ id: 'photo1', kind: 'photo', storageKey: 'media/account/photo1', localKey: 'local-photo1', syncStatus: 'synced' }] }, updatedAt: '2026-11-22T12:00:00Z' } as any]);
-  updateQueuedSample(opened.queuedId, { ...original, fields: { ...original.fields, media: [...original.fields.media, { id: 'photo2', kind: 'photo', storageKey: 'local-photo2' }] } }, opened);
+  await updateQueuedSample(opened.queuedId, { ...original, fields: { ...original.fields, media: [...original.fields.media, { id: 'photo2', kind: 'photo', storageKey: 'local-photo2' }] } }, opened);
   assert.equal(getQueue()[0].targetId, opened.queuedId);
   assert.equal(getQueue()[0].baseUpdatedAt, '2026-11-22T12:00:00Z');
   assert.equal(getQueue()[0].payload.fields.media.length, 2);

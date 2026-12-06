@@ -47,7 +47,7 @@ async function transact(id: string, update: (previous: any[] | undefined) => any
           const previous = request.result;
           result = update(previous);
           // Startup reads must not rewrite a large, already committed cache.
-          if (result !== previous) store.put(result, id);
+          if (result !== previous && JSON.stringify(result) !== JSON.stringify(previous)) store.put(result, id);
         } catch (error) { failure = error; tx.abort(); }
       };
       tx.oncomplete = () => { memory.set(id, structuredClone(result)); resolve(result); };

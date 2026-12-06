@@ -13,8 +13,8 @@ export interface ExportDefault {
 export function loadExportDefault(key: string): ExportDefault | undefined {
   return readAccountPreference<ExportDefault>(`export-default:${key}`);
 }
-export function saveExportDefault(value: ExportDefault) {
-  writeAccountPreference(`export-default:${value.key}`, value);
+export async function saveExportDefault(value: ExportDefault) {
+  await writeAccountPreference(`export-default:${value.key}`, value);
 }
 /** Keep saved ordering and choices, omit absent fields, append newly discovered fields. */
 export function applyDefaultColumns(current: ExportColumn[], saved: ExportColumn[]): ExportColumn[] {

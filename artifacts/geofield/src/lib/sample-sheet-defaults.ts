@@ -7,6 +7,6 @@ export function loadTemplates(): Record<string, SheetTemplate> {
     return [item.key.slice('sample-sheet:'.length), {labels:strings(value.labels),customIds:strings(value.customIds),basicOrder:strings(value.basicOrder),parameterOrder:strings(value.parameterOrder),hiddenParameters:strings(value.hiddenParameters)}];
   }));
 }
-export function saveTemplate(type: string, template: SheetTemplate) {
-  writeAccountPreference(`sample-sheet:${type}`, template);
+export async function saveTemplate(type: string, template: SheetTemplate) {
+  await writeAccountPreference(`sample-sheet:${type}`, template);
 }

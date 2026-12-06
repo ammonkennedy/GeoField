@@ -1,3 +1,4 @@
+import { withRecordEdit } from "@/lib/record-storage";
 import { TOPOGRAPHIC_MAP } from "@/lib/topographic-map";
 import { TRIP_MAP_STYLE } from "@/lib/trip-map-style";
 import { MapConnectivity } from "@/components/MapConnectivity";
@@ -238,11 +239,14 @@ export default function TripPlannerPage() {
   }, [pinMode]);
 
   // Create a new trip when navigating to /trip/new
+  const creatingTrip = useRef(false);
   useEffect(() => {
-    if (tripId === "new") {
+    if (tripId === "new" && !creatingTrip.current) {
       if (!requireAccountForSave(authData?.user, setLocation, "/trip/new")) return;
+      creatingTrip.current = true;
+      void (async () => {
       const tripIdValue = `trip_${crypto.randomUUID()}`;
-      const dataset = createTripDataset({
+      const dataset = await createTripDataset({
         tripId: tripIdValue,
         name: "New Trip",
         description: "Planned sample sites from Trip Planner",
@@ -257,9 +261,11 @@ export default function TripPlannerPage() {
         datasetId: dataset.id,
       };
       const updated = [...loadTrips(), newTrip];
-      saveTrips(updated);
+      await saveTrips(updated);
       setTrips(updated);
       setLocation(`/trip/${newTrip.id}`, { replace: true });
+      })().catch(error => setSiteImportError(error instanceof Error ? error.message : "Could not create trip. Please retry."))
+        .finally(() => { creatingTrip.current = false; });
     }
   }, [tripId, authData?.user, setLocation]);
 
@@ -272,8 +278,8 @@ export default function TripPlannerPage() {
 
   const activeTrip = tripId && tripId !== "new" ? trips.find((t) => t.id === tripId) : null;
 
-  const ensureTripDataset = (trip: Trip): { trip: Trip; datasetId: number } => {
-    const dataset = createTripDataset({
+  const ensureTripDataset = async (trip: Trip): Promise<{ trip: Trip; datasetId: number }> => {
+    const dataset = await createTripDataset({
       tripId: trip.id,
       cloudId: trip.cloudDatasetId,
       name: trip.name || "New Trip",
@@ -281,7 +287,7 @@ export default function TripPlannerPage() {
     });
 
     if (dataset.name !== trip.name && trip.name.trim()) {
-      updateLocalDataset(dataset.id, {
+      await updateLocalDataset(dataset.id, {
         name: trip.name,
         description: dataset.description || "Planned sample sites from Trip Planner",
       });
@@ -290,7 +296,7 @@ export default function TripPlannerPage() {
     return { trip: { ...trip, datasetId: dataset.id }, datasetId: dataset.id };
   };
 
-  const upsertPlannedSiteSample = (trip: Trip, site: PlannedSite, datasetId: number, siteIndex: number): PlannedSite => {
+  const upsertPlannedSiteSample = async (trip: Trip, site: PlannedSite, datasetId: number, siteIndex: number): Promise<PlannedSite> => {
     const queue = getQueue(true);
     // Once field information has been recorded, this queue item is a normal
     // sample. Editing the trip must never turn it back into a planned site.
@@ -320,107 +326,121 @@ export default function TripPlannerPage() {
     const nextQueue = [...queue];
     if (existingIndex >= 0) nextQueue[existingIndex] = { ...nextQueue[existingIndex], ...item };
     else nextQueue.push(item);
-    setQueue(nextQueue);
+    await setQueue(nextQueue);
     return { ...site, queuedSampleId: queuedId };
   };
 
-  const removePlannedSiteSample = (site: PlannedSite) => {
-    setQueue(
+  const removePlannedSiteSample = async (site: PlannedSite) => {
+    await setQueue(
       getQueue(true).filter((item) =>
         item.payload.fields?.collectionStatus !== "planned" || (item.queuedId !== site.queuedSampleId && item.payload.fields?.plannedSiteId !== site.id)
       )
     );
   };
 
-  const updateTrip = (updates: Partial<Trip>) => {
-    if (!requireAccountForSave(authData?.user, setLocation)) return;
-    const updated = loadTrips().map((t) => {
-      if (t.id !== activeTrip?.id) return t;
-      const nextTrip = { ...t, ...updates, updatedAt: new Date().toISOString() };
-      if (nextTrip.datasetId) {
-        updateLocalDataset(nextTrip.datasetId, {
-          name: nextTrip.name,
-          description: "Planned sample sites from Trip Planner",
-        });
-        nextTrip.sites = nextTrip.sites.map((site, index) =>
-          upsertPlannedSiteSample(nextTrip, site, nextTrip.datasetId!, index)
-        );
-      }
-      return nextTrip;
-    });
-    saveTrips(updated);
-    setTrips(updated);
+  const tripEditVersion = useRef(0);
+  const updateTrip = async (updates: Partial<Trip> | ((trip: Trip) => Partial<Trip>)) => {
+    if (!activeTrip || !requireAccountForSave(authData?.user, setLocation)) return false;
+    const id = activeTrip.id;
+    const version = ++tripEditVersion.current;
+    const apply = (trip: Trip) => ({ ...trip, ...(typeof updates === "function" ? updates(trip) : updates), updatedAt: new Date().toISOString() });
+    // Keep typed text visible while durable storage is committing.
+    setTrips(current => current.map(trip => trip.id === id ? apply(trip) : trip));
+    try {
+      await withRecordEdit("geofield_trips", async () => {
+        const current = loadTrips().find(trip => trip.id === id);
+        if (!current) throw new Error("This trip is no longer available. Your edit was not saved.");
+        const nextTrip = apply(current);
+        await saveTrips([nextTrip]);
+        if (nextTrip.datasetId) {
+          await updateLocalDataset(nextTrip.datasetId, { name: nextTrip.name, description: "Planned sample sites from Trip Planner" });
+          const sites: PlannedSite[] = [];
+          for (const [index, site] of nextTrip.sites.entries()) sites.push(await upsertPlannedSiteSample(nextTrip, site, nextTrip.datasetId, index));
+          await saveTrips([{ ...loadTrips().find(trip => trip.id === id)!, sites }]);
+        }
+      });
+      if (version === tripEditVersion.current) { setTrips(loadTrips()); setSiteImportError(""); }
+      return true;
+    } catch (error) {
+      setSiteImportError(error instanceof Error ? error.message : "Your trip could not be saved. Keep this page open and retry Save.");
+      return false;
+    }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!activeTrip) return;
-    updateTrip({});
+    if (!await updateTrip(activeTrip)) return;
     setSaveFlash(true);
     setTimeout(() => setSaveFlash(false), 2000);
   };
 
-  const deleteTrip = () => {
+  const deleteTrip = async () => {
+    try {
     if (!activeTrip) return;
     if (!requireAccountForSave(authData?.user, setLocation)) return;
     if (!confirm(`Delete "${activeTrip.name}"? This cannot be undone.`)) return;
-    activeTrip.sites.forEach(removePlannedSiteSample);
-    if (activeTrip.datasetId) deleteLocalDataset(activeTrip.datasetId);
-    deleteTripRecord(activeTrip.id);
+    for (const site of activeTrip.sites) await removePlannedSiteSample(site);
+    if (activeTrip.datasetId) await deleteLocalDataset(activeTrip.datasetId);
+    await deleteTripRecord(activeTrip.id);
     const updated = loadTrips();
     setTrips(updated);
     setLocation(updated.length > 0 ? `/trip/${updated[updated.length - 1].id}` : "/");
+    } catch (error) { setSiteImportError(error instanceof Error ? error.message : "Could not save this change. Please retry."); }
   };
 
-  const addSite = (site: Omit<PlannedSite, "id" | "addedAt">) => {
+  const addSite = async (site: Omit<PlannedSite, "id" | "addedAt">) => {
     if (!activeTrip) return;
     if (!requireAccountForSave(authData?.user, setLocation)) return;
-    const { trip, datasetId } = ensureTripDataset(activeTrip);
+    const { trip, datasetId } = await ensureTripDataset(activeTrip);
     const siteIndex = trip.sites.length;
     const newSiteBase: PlannedSite = { ...site, id: `site_${crypto.randomUUID()}`, addedAt: new Date().toISOString() };
-    const newSite = upsertPlannedSiteSample(trip, newSiteBase, datasetId, siteIndex);
+    const newSite = await upsertPlannedSiteSample(trip, newSiteBase, datasetId, siteIndex);
     const updatedTrip = { ...trip, sites: [...trip.sites, newSite], updatedAt: new Date().toISOString() };
     const updated = loadTrips().map((t) => t.id === updatedTrip.id ? updatedTrip : t);
-    saveTrips(updated);
+    await saveTrips(updated);
     setTrips(updated);
     return newSite;
   };
 
-  const addSites = (sites: Omit<PlannedSite, "id" | "addedAt">[]) => {
+  const addSites = async (sites: Omit<PlannedSite, "id" | "addedAt">[]) => {
     if (!activeTrip || sites.length === 0) return [];
     if (!requireAccountForSave(authData?.user, setLocation)) return [];
-    const { trip, datasetId } = ensureTripDataset(activeTrip);
+    const { trip, datasetId } = await ensureTripDataset(activeTrip);
     const addedAt = new Date().toISOString();
-    const newSites = sites.map((site, index) => {
+    const newSites: PlannedSite[] = [];
+    for (const [index, site] of sites.entries()) {
       const siteIndex = trip.sites.length + index;
       const newSiteBase: PlannedSite = {
         ...site,
         id: `site_${crypto.randomUUID()}`,
         addedAt,
       };
-      return upsertPlannedSiteSample(trip, newSiteBase, datasetId, siteIndex);
-    });
+      newSites.push(await upsertPlannedSiteSample(trip, newSiteBase, datasetId, siteIndex));
+    }
     const updatedTrip = { ...trip, sites: [...trip.sites, ...newSites], updatedAt: new Date().toISOString() };
     const updated = loadTrips().map((t) => t.id === updatedTrip.id ? updatedTrip : t);
-    saveTrips(updated);
+    await saveTrips(updated);
     setTrips(updated);
     return newSites;
   };
 
-  const updateSite = (siteId: string, changes: Partial<PlannedSite>) => {
+  const updateSite = async (siteId: string, changes: Partial<PlannedSite>) => {
     if (!activeTrip) return;
-    updateTrip({
-      sites: activeTrip.sites.map((site) =>
+    await updateTrip(current => ({
+      sites: current.sites.map((site) =>
         site.id === siteId ? { ...site, ...changes } : site
       ),
-    });
+    }));
   };
 
-  const removeSite = (id: string) => {
+  const removeSite = async (id: string) => {
+    try {
     if (!activeTrip) return;
     if (!requireAccountForSave(authData?.user, setLocation)) return;
     const site = activeTrip.sites.find((s) => s.id === id);
-    if (site) removePlannedSiteSample(site);
-    updateTrip({ sites: activeTrip.sites.filter((s) => s.id !== id) });
+    if (site) await removePlannedSiteSample(site);
+    await updateTrip(current => ({ sites: current.sites.filter((s) => s.id !== id) }));
+    } catch (error) { setSiteImportError(error instanceof Error ? error.message : "Could not save this change. Please retry."); }
   };
 
   const handleSpreadsheetImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -440,7 +460,7 @@ export default function TripPlannerPage() {
       if (sites.length === 0) {
         throw new Error("No valid rows found. Include latitude and longitude columns.");
       }
-      addSites(sites);
+      await addSites(sites);
       setSiteImportNotice(`Imported ${sites.length} planned site${sites.length !== 1 ? "s" : ""} from ${file.name}.`);
       setTimeout(() => setSiteImportNotice(""), 5000);
     } catch (error: any) {
@@ -716,9 +736,10 @@ export default function TripPlannerPage() {
     mapMarkersRef.current.push(marker);
   }
 
-  const handleConfirmSite = () => {
+  const handleConfirmSite = async () => {
+    try {
     if (!pendingCoords || !pendingSiteName.trim()) return;
-    addSite({
+    await addSite({
       name: pendingSiteName.trim(),
       description: pendingSiteDesc.trim(),
       sampleType: pendingSampleType,
@@ -728,6 +749,7 @@ export default function TripPlannerPage() {
     setPendingCoords(null);
     setPendingSiteName("");
     setPendingSiteDesc("");
+    } catch (error) { setSiteImportError(error instanceof Error ? error.message : "Could not save this change. Please retry."); }
   };
 
   const handleAddressSearch = async (event?: React.FormEvent) => {
@@ -974,7 +996,7 @@ export default function TripPlannerPage() {
                     <Edit3 className="w-4 h-4" />
                   </button>
                   <button
-                    onClick={() => removeSite(site.id)}
+                    onClick={async () => await removeSite(site.id)}
                     className="text-muted-foreground hover:text-destructive p-1 rounded transition-colors shrink-0"
                     title="Remove site"
                   >
@@ -1113,10 +1135,10 @@ export default function TripPlannerPage() {
                       <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: layer.color }} />
                       <span className="max-w-[100px] truncate">{layer.name}</span>
                       <button
-                        onClick={() => {
+                        onClick={async () => {
                           if (!requireAccountForSave(authData?.user, setLocation)) return;
                           if (!confirm(`Remove "${layer.name}" layer?`)) return;
-                          deleteCustomLayer(layer.id);
+                          await deleteCustomLayer(layer.id);
                         }}
                         className="text-muted-foreground hover:text-destructive transition-colors ml-0.5"
                       >
@@ -1232,7 +1254,7 @@ export default function TripPlannerPage() {
                         value={pendingSiteName}
                         onChange={(e) => setPendingSiteName(e.target.value)}
                         placeholder="e.g. River Outcrop A"
-                        onKeyDown={(e) => e.key === "Enter" && handleConfirmSite()}
+                        onKeyDown={async (e) => e.key === "Enter" && await handleConfirmSite()}
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -1293,7 +1315,7 @@ export default function TripPlannerPage() {
             <div className="space-y-2"><Label className="text-xs">Layer Color</Label><div className="flex flex-wrap gap-2">{["#e63946","#2d7dd2","#06d6a0","#ffd166","#9b5de5","#f77f00","#4cc9f0","#8b5e3c"].map((color) => <button key={color} type="button" onClick={() => setNewLayerColor(color)} className={`h-8 w-8 rounded-full border-2 ${newLayerColor === color ? "scale-110 border-foreground shadow" : "border-transparent"}`} style={{ backgroundColor: color }} aria-label={`Use ${color}`} />)}<input type="color" value={newLayerColor} onChange={(event) => setNewLayerColor(event.target.value)} className="h-8 w-8 cursor-pointer rounded-full border border-border" aria-label="Custom layer color" /></div></div>
             <button type="button" onClick={() => layerFileInputRef.current?.click()} className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border py-6 text-muted-foreground hover:border-primary hover:text-primary"><Upload className="h-6 w-6" />{newLayerFileName ? <><span className="text-sm font-medium text-foreground">{newLayerFileName}</span><span className="text-xs">{newLayerFileSummary}</span></> : <span className="text-sm">Choose a map layer file</span>}</button>
             {newLayerError && <p className="text-sm text-destructive">{newLayerError}</p>}
-            <div className="flex gap-3"><Button className="flex-1" disabled={!newLayerName.trim() || !newLayerGeoJson} onClick={() => { if (!newLayerName.trim() || !newLayerGeoJson || !requireAccountForSave(authData?.user, setLocation)) return; addCustomLayer({ id: crypto.randomUUID(), name: newLayerName.trim(), color: newLayerColor, geojson: newLayerGeoJson, createdAt: new Date().toISOString() }); setLayerModalOpen(false); }}>Add to Map</Button><Button variant="outline" className="flex-1" onClick={() => setLayerModalOpen(false)}>Cancel</Button></div>
+            <div className="flex gap-3"><Button className="flex-1" disabled={!newLayerName.trim() || !newLayerGeoJson} onClick={async () => { if (!newLayerName.trim() || !newLayerGeoJson || !requireAccountForSave(authData?.user, setLocation)) return; try { await addCustomLayer({ id: crypto.randomUUID(), name: newLayerName.trim(), color: newLayerColor, geojson: newLayerGeoJson, createdAt: new Date().toISOString() }); setLayerModalOpen(false); } catch (error) { setNewLayerError(error instanceof Error ? error.message : "Could not save map layer."); } }}>Add to Map</Button><Button variant="outline" className="flex-1" onClick={() => setLayerModalOpen(false)}>Cancel</Button></div>
           </div>
         </div>
       )}

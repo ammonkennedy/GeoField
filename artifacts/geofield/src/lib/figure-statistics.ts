@@ -1,9 +1,10 @@
+import { numericExtent } from "./numeric-extent.ts";
 import { figureNumber } from './sample-figures.ts';
 
 export function histogram(values: number[], count: number) {
   const finite = values.filter(Number.isFinite);
   if (!finite.length) return [];
-  const min = Math.min(...finite), max = Math.max(...finite);
+  const [min, max] = numericExtent(finite);
   const bins = min === max ? 1 : Math.max(1, Math.min(50, Math.round(count) || 1));
   const width = min === max ? 1 : (max - min) / bins;
   const result = Array.from({ length: bins }, (_, i) => ({
@@ -22,8 +23,8 @@ export function correlation(records: Record<string, unknown>[], xKey: string, yK
   });
   const n = pairs.length;
   if (n < 3) return { n, r: null };
-  const scaleX = Math.max(...pairs.map(([x]) => Math.abs(x))) || 1;
-  const scaleY = Math.max(...pairs.map(([, y]) => Math.abs(y))) || 1;
+  const scaleX = pairs.reduce((max, [x]) => Math.max(max, Math.abs(x)), 0) || 1;
+  const scaleY = pairs.reduce((max, [, y]) => Math.max(max, Math.abs(y)), 0) || 1;
   const normalized = pairs.map(([x, y]) => [x / scaleX, y / scaleY]);
   const meanX = normalized.reduce((sum, [x]) => sum + x, 0) / n;
   const meanY = normalized.reduce((sum, [, y]) => sum + y, 0) / n;

@@ -111,3 +111,25 @@ test('new collection can reclaim identical account backups without removing orig
  assert.equal(s.values.get('geofield_trips:account:b__backup'), '[3]');
  assert.equal(s.values.get('geofield_stereonets:account:a__backup'), '[4]');
 });
+
+test('unchanged saves succeed without any new storage writes', () => {
+ const s=setup(); writeDurableArray('items', [{id:1}]);
+ localStorage.setItem=()=>{throw new DOMException('full','QuotaExceededError');};
+ writeDurableArray('items', [{id:1}]);
+ assert.deepEqual(readDurableArray('items'), [{id:1}]);
+});
+
+test('legacy migration commits current primary without first duplicating an older backup', () => {
+ const s=setup();
+ s.values.set('geofield-account:pool', JSON.stringify({user:{id:'a'}}));
+ s.values.set('geofield_legacy_data_owner','a');
+ s.values.set('geofield_strike_dip','[{"id":"current"}]');
+ s.values.set('geofield_strike_dip__backup','[{"id":"old"}]');
+ const set=localStorage.setItem;
+ localStorage.setItem=(key,value)=>{
+  if(key.endsWith('__backup')) throw new DOMException('full','QuotaExceededError');
+  set(key,value);
+ };
+ assert.deepEqual(readDurableArray('geofield_strike_dip'), [{id:'current'}]);
+ assert.equal(s.values.get('geofield_strike_dip__backup'),'[{"id":"old"}]');
+});

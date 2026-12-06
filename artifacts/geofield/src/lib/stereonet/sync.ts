@@ -77,7 +77,7 @@ export function validateSnapshot(value: unknown): NetSnapshot {
 }
 interface Store {
   load(): Stereonet[];
-  save(nets: Stereonet[]): void;
+  save(nets: Stereonet[]): void | Promise<void>;
   put(s: NetSnapshot): Promise<void>;
   get(s: NetSnapshot): Promise<unknown>;
   list(): Promise<NetSnapshot[]>;
@@ -105,7 +105,7 @@ export async function syncNetRecords(store: Store) {
         throw new Error(
           "Cloud did not confirm the stereonet. Local edits remain pending.",
         );
-      store.save(
+      await store.save(
         store
           .load()
           .map((current) =>
@@ -140,12 +140,13 @@ export async function syncNetRecords(store: Store) {
           cloudRevision: s.revision,
         });
     }
+    const knownRevisions = new Set(current.map(n => n.cloudRevision).filter(Boolean));
     const seen = new Set<string>();
     for (const s of snapshots) {
       const id = s.net.id,
         old = merged.get(id);
       if (s.net.deletedAt || old?.deletedAt) continue;
-      if (current.some((n) => n.cloudRevision === s.revision)) {
+      if (knownRevisions.has(s.revision)) {
         seen.add(id);
         continue;
       }
@@ -161,7 +162,7 @@ export async function syncNetRecords(store: Store) {
       });
       seen.add(id);
     }
-    store.save([...merged.values()]);
+    await store.save([...merged.values()]);
   } catch (e) {
     errors.push(e);
   }

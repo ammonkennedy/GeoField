@@ -28,7 +28,7 @@ export async function loadProjectDeletionContents(dataset: LocalDataset, account
   await cacheCloudSamples(samples);
   const local = loadMeasurements(true);
   const ids = new Set(local.map(item => item.id));
-  saveMeasurements([...local, ...measurements.filter(item => !ids.has(item.id)) as any[]], { fromSync: true });
+  await saveMeasurements([...local, ...measurements.filter(item => !ids.has(item.id)) as any[]], { fromSync: true });
 }
 
 /** Archive first, then stage reversible edits using each collection's normal sync. */
@@ -43,24 +43,24 @@ export async function applyProjectContents(dataset: LocalDataset, mode: ProjectD
   // Capture cached cloud samples in the durable queue without replacing pending edits.
   for (const sample of getCachedCloudSamples().filter(item => matches(item.folderId))) {
     if (!getQueue(true).some(item => String(item.targetId ?? item.queuedId) === String(sample.id))) {
-      enqueue({ sampleType: sample.sampleType, sampleId: sample.sampleId, folderId: sample.folderId ?? null, notes: sample.notes ?? undefined, fields: sample.fields as Record<string, any> }, String(sample.id), sample.updatedAt);
+      await enqueue({ sampleType: sample.sampleType, sampleId: sample.sampleId, folderId: sample.folderId ?? null, notes: sample.notes ?? undefined, fields: sample.fields as Record<string, any> }, String(sample.id), sample.updatedAt);
     }
   }
   const queue = getQueue(true);
   for (const item of queue.filter(item => !item.deletedAt && matches(item.payload.folderId))) {
-    if (deleting) archiveLocalItem('sample', item.payload.sampleId, { ...item, projectDeletionRecovery: true, payload: { ...item.payload, folderId: null } });
+    if (deleting) await archiveLocalItem('sample', item.payload.sampleId, { ...item, projectDeletionRecovery: true, payload: { ...item.payload, folderId: null } });
   }
-  setQueue(queue.map(item => !item.deletedAt && matches(item.payload.folderId) ? { ...item, payload: { ...item.payload, folderId: null }, ...(deleting ? { deletedAt } : {}) } : item));
+  await setQueue(queue.map(item => !item.deletedAt && matches(item.payload.folderId) ? { ...item, payload: { ...item.payload, folderId: null }, ...(deleting ? { deletedAt } : {}) } : item));
   const measurements = loadMeasurements(true);
   for (const item of measurements.filter(item => !item.deletedAt && matches(item.datasetId))) {
     if (deleting) {
       // Detached recovery copies remain accessible even if the project stays deleted.
-      archiveLocalItem('measurement', item.label || 'Measurement', { ...item, datasetId: null });
+      await archiveLocalItem('measurement', item.label || 'Measurement', { ...item, datasetId: null });
     }
   }
-  saveMeasurements(measurements.map(item => !item.deletedAt && matches(item.datasetId) ? { ...item, datasetId: null, updatedAt: deletedAt, ...(deleting ? { deletedAt } : {}) } : item));
+  await saveMeasurements(measurements.map(item => !item.deletedAt && matches(item.datasetId) ? { ...item, datasetId: null, updatedAt: deletedAt, ...(deleting ? { deletedAt } : {}) } : item));
   for (const item of tracks) {
-    if (deleting) archiveLocalItem('track', item.name, { ...item, datasetId: null });
+    if (deleting) await archiveLocalItem('track', item.name, { ...item, datasetId: null });
   }
   await storeTracks(tracks.map(item => ({ ...item, datasetId: null, localRevision: crypto.randomUUID(), ...(deleting ? { deletedAt, visible: false } : {}) })));
   assertStorageAccount(account);
@@ -70,12 +70,12 @@ export async function applyProjectContents(dataset: LocalDataset, mode: ProjectD
       groups: net.groups.map(group => matches(group.sourceDatasetId) ? { ...group, sourceDatasetId: undefined } : group),
       measurements: net.measurements.map(item => matches(item.raw.datasetId) ? { ...item, raw: { ...item.raw, datasetId: null } } : item),
     };
-    if (deleting) archiveLocalItem('stereonet', net.name, detached);
-    saveStereonet({ ...detached, ...(deleting ? { deletedAt } : {}) }, account);
+    if (deleting) await archiveLocalItem('stereonet', net.name, detached);
+    await saveStereonet({ ...detached, ...(deleting ? { deletedAt } : {}) }, account);
   }
   const trips = loadTrips().filter(item => matches(item.datasetId) || matches(item.cloudDatasetId));
-  for (const item of trips) if (deleting) archiveLocalItem('trip', item.name, { ...item, datasetId: undefined, cloudDatasetId: null });
-  saveTrips(trips.map(item => ({ ...item, datasetId: undefined, cloudDatasetId: null, ...(deleting ? { deletedAt } : {}) })));
+  for (const item of trips) if (deleting) await archiveLocalItem('trip', item.name, { ...item, datasetId: undefined, cloudDatasetId: null });
+  await saveTrips(trips.map(item => ({ ...item, datasetId: undefined, cloudDatasetId: null, ...(deleting ? { deletedAt } : {}) })));
 }
 
 export async function restoreProjectContent(item: LocalDeletedItem, account: string) {
@@ -83,10 +83,10 @@ export async function restoreProjectContent(item: LocalDeletedItem, account: str
   if (item.kind === 'track') {
     await storeTracks([{ ...item.data, id: `restored-${item.trashId}`, cloudRevision: undefined, deletedAt: undefined, localRevision: crypto.randomUUID() }]);
   } else if (item.kind === 'trip') {
-    saveTrips([{ ...item.data, id: `restored-${item.trashId}`, cloudUpdatedAt: undefined, deletedAt: null }]);
+    await saveTrips([{ ...item.data, id: `restored-${item.trashId}`, cloudUpdatedAt: undefined, deletedAt: null }]);
   } else if (item.kind === 'stereonet') {
-    saveStereonet({ ...item.data, id: `restored-${item.trashId}`, localRevision: undefined, cloudRevision: undefined, deletedAt: undefined }, account);
+    await saveStereonet({ ...item.data, id: `restored-${item.trashId}`, localRevision: undefined, cloudRevision: undefined, deletedAt: undefined }, account);
   } else throw new Error('Unsupported project content.');
   assertStorageAccount(account);
-  removeLocalDeletedItem(item.trashId);
+  await removeLocalDeletedItem(item.trashId);
 }

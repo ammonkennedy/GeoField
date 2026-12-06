@@ -76,3 +76,12 @@ test('failed database commits do not acknowledge pending track revisions', async
  assert.equal(a.data()[0].localRevision, 'rev1');
  assert.equal(a.data()[0].cloudRevision, undefined);
 });
+
+test('large already-synced track collection merges without duplicating or losing tracks', async () => {
+ const count=10_000;
+ const rows=Array.from({length:count},(_,i)=>track({id:`walk-${i}`,localRevision:undefined,cloudRevision:`rev-${i}`}));
+ const a=setup(rows);
+ a.store.list=async()=>rows.map((row)=>({schema:1,revision:row.cloudRevision!,track:row}));
+ await syncTrackRecords(a.store);
+ assert.deepEqual(a.data(),rows);
+});

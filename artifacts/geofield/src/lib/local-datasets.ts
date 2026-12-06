@@ -1,7 +1,7 @@
 import { getQueue, setQueue } from "./offline-queue.ts";
 import { reassignMeasurementsDataset } from "./strike-dip-measurements.ts";
 import { archiveLocalItem, getLocalDeletedItems, removeLocalDeletedItem, type LocalDeletedItem } from "./recently-deleted.ts";
-import { readDurableArray, writeDurableArray } from "./durable-storage.ts";
+import { readRecordArray as readDurableArray, writeRecordArray } from "./record-storage.ts";
 
 export interface LocalDataset {
   id: number;
@@ -23,7 +23,7 @@ export interface LocalDataset {
 const LOCAL_DATASETS_KEY = "geofield_local_datasets";
 export const LOCAL_DATASETS_UPDATED_EVENT = "local-datasets-updated";
 
-export function getLocalDatasets(includeDeleted = false): LocalDataset[] {
+export async function initializeProjectRecords() {
   const stored = readDurableArray<LocalDataset>(LOCAL_DATASETS_KEY);
   const ids = new Set(stored.map((item) => item.id));
   let migrated = false;
@@ -32,23 +32,26 @@ export function getLocalDatasets(includeDeleted = false): LocalDataset[] {
     stored.push({ ...item.data, deletedAt: item.deletedAt, localRevision: crypto.randomUUID() });
     ids.add(item.data.id); migrated = true;
   }
-  if (migrated) writeDurableArray(LOCAL_DATASETS_KEY, stored);
-  return stored.filter((item) => includeDeleted || !item.deletedAt);
+  if (migrated) await writeRecordArray(LOCAL_DATASETS_KEY, stored);
 }
 
-function saveLocalDatasets(datasets: LocalDataset[]) {
-  writeDurableArray(LOCAL_DATASETS_KEY, datasets);
+export function getLocalDatasets(includeDeleted = false): LocalDataset[] {
+  return readDurableArray<LocalDataset>(LOCAL_DATASETS_KEY).filter((item) => includeDeleted || !item.deletedAt);
+}
+
+async function saveLocalDatasets(datasets: LocalDataset[]) {
+  await writeRecordArray(LOCAL_DATASETS_KEY, datasets);
   window.dispatchEvent(new CustomEvent(LOCAL_DATASETS_UPDATED_EVENT));
 }
 
 /** Persist before sending so a lost AWS response cannot create duplicate datasets. */
-export function getLocalDatasetSyncId(id: number): string {
+export async function getLocalDatasetSyncId(id: number): Promise<string> {
   const datasets = getLocalDatasets(true);
   const dataset = datasets.find((item) => item.id === id);
   if (!dataset) throw new Error("Local project no longer exists.");
   if (dataset.syncId) return dataset.syncId;
   const syncId = crypto.randomUUID();
-  saveLocalDatasets(datasets.map((item) => item.id === id ? { ...item, syncId } : item));
+  await saveLocalDatasets(datasets.map((item) => item.id === id ? { ...item, syncId } : item));
   return syncId;
 }
 
@@ -64,19 +67,19 @@ export function getVisibleLocalDatasets(
   return localDatasets.filter((dataset) => !dataset.cloudId || !cloudIds.has(String(dataset.cloudId)));
 }
 
-export function setLocalDatasetSyncStatus(
+export async function setLocalDatasetSyncStatus(
   id: number | string,
   syncStatus: LocalDataset["syncStatus"],
 ) {
-  saveLocalDatasets(
+  await saveLocalDatasets(
     getLocalDatasets(true).map((dataset) =>
       String(dataset.id) === String(id) ? { ...dataset, syncStatus } : dataset
     )
   );
 }
 
-export function markLocalDatasetSynced(id: number | string, cloudId: string, revision?: string) {
-  saveLocalDatasets(
+export async function markLocalDatasetSynced(id: number | string, cloudId: string, revision?: string) {
+  await saveLocalDatasets(
     getLocalDatasets(true).map((dataset) =>
       String(dataset.id) === String(id)
         ? {
@@ -91,14 +94,14 @@ export function markLocalDatasetSynced(id: number | string, cloudId: string, rev
     )
   );
 
-  setQueue(
+  await setQueue(
     getQueue(true).map((item) =>
       String(item.payload.folderId) === String(id)
         ? { ...item, payload: { ...item.payload, folderId: cloudId } }
         : item
     )
   );
-  reassignMeasurementsDataset(id, cloudId);
+  await reassignMeasurementsDataset(id, cloudId);
 }
 
 function nextLocalDatasetId(datasets = getLocalDatasets(true)) {
@@ -108,7 +111,7 @@ function nextLocalDatasetId(datasets = getLocalDatasets(true)) {
   return id;
 }
 
-export function createLocalDataset(input: { name: string; description?: string }): LocalDataset {
+export async function createLocalDataset(input: { name: string; description?: string }): Promise<LocalDataset> {
   const dataset: LocalDataset = {
     id: nextLocalDatasetId(),
     localRevision: crypto.randomUUID(),
@@ -118,12 +121,12 @@ export function createLocalDataset(input: { name: string; description?: string }
     isLocal: true,
   };
 
-  saveLocalDatasets([...getLocalDatasets(true), dataset]);
+  await saveLocalDatasets([...getLocalDatasets(true), dataset]);
   return dataset;
 }
 
-export function createTripDataset(input: { tripId: string; name: string; description?: string; cloudId?: string | null }): LocalDataset {
-  if (input.cloudId) return attachTripDataset(input.tripId, input.cloudId, input.name);
+export async function createTripDataset(input: { tripId: string; name: string; description?: string; cloudId?: string | null }): Promise<LocalDataset> {
+  if (input.cloudId) return await attachTripDataset(input.tripId, input.cloudId, input.name);
   const existing = getLocalDatasets(true).find((dataset) => dataset.tripId === input.tripId);
   if (existing) return existing;
 
@@ -137,12 +140,12 @@ export function createTripDataset(input: { tripId: string; name: string; descrip
     tripId: input.tripId,
   };
 
-  saveLocalDatasets([...getLocalDatasets(true), dataset]);
+  await saveLocalDatasets([...getLocalDatasets(true), dataset]);
   return dataset;
 }
 
-export function updateLocalDataset(id: number, input: { name: string; description?: string }) {
-  saveLocalDatasets(
+export async function updateLocalDataset(id: number, input: { name: string; description?: string }) {
+  await saveLocalDatasets(
     getLocalDatasets(true).map((dataset) =>
       String(dataset.id) === String(id)
         ? { ...dataset, name: input.name.trim(), description: input.description?.trim() || "", localRevision: crypto.randomUUID() }
@@ -152,7 +155,7 @@ export function updateLocalDataset(id: number, input: { name: string; descriptio
 }
 
 /** Stage cloud-dataset edits locally so airplane mode and brief outages behave alike. */
-export function editCloudDatasetOffline(cloudId: string | number, input: { name: string; description?: string }) {
+export async function editCloudDatasetOffline(cloudId: string | number, input: { name: string; description?: string }) {
   const datasets = getLocalDatasets(true);
   const existing = datasets.find(dataset => dataset.cloudId === String(cloudId));
   if (existing?.deletedAt) throw new Error("Restore this project before editing it.");
@@ -164,37 +167,37 @@ export function editCloudDatasetOffline(cloudId: string | number, input: { name:
     localRevision: crypto.randomUUID(),
     syncStatus: "local",
   };
-  saveLocalDatasets([...datasets.filter(dataset => dataset.id !== edited.id), edited]);
+  await saveLocalDatasets([...datasets.filter(dataset => dataset.id !== edited.id), edited]);
   return edited;
 }
 
-export function deleteLocalDataset(id: number | string) {
+export async function deleteLocalDataset(id: number | string) {
   const dataset = getLocalDatasets(true).find((item) => String(item.id) === String(id));
-  if (dataset) archiveLocalItem("dataset", dataset.name, dataset);
-  saveLocalDatasets(getLocalDatasets(true).map((item) => String(item.id) === String(id) ? { ...item, deletedAt: new Date().toISOString(), localRevision: crypto.randomUUID() } : item));
+  if (dataset) await archiveLocalItem("dataset", dataset.name, dataset);
+  await saveLocalDatasets(getLocalDatasets(true).map((item) => String(item.id) === String(id) ? { ...item, deletedAt: new Date().toISOString(), localRevision: crypto.randomUUID() } : item));
 
   // Keep samples and measurements instead of deleting them: move them to Uncategorized.
-  setQueue(
+  await setQueue(
     getQueue(true).map((item) =>
       (String(item.payload.folderId) === String(id) || (dataset?.cloudId && String(item.payload.folderId) === dataset.cloudId))
         ? { ...item, payload: { ...item.payload, folderId: null } }
         : item
     )
   );
-  reassignMeasurementsDataset(id, null);
-  if (dataset?.cloudId) reassignMeasurementsDataset(dataset.cloudId, null);
+  await reassignMeasurementsDataset(id, null);
+  if (dataset?.cloudId) await reassignMeasurementsDataset(dataset.cloudId, null);
 }
 
 export async function restoreLocalDataset(item: LocalDeletedItem) {
   if (item.kind !== "dataset") return;
   const datasets = getLocalDatasets(true);
   const restored = { ...item.data, deletedAt: null, restore: true, localRevision: crypto.randomUUID() };
-  saveLocalDatasets([...datasets.filter((dataset) => String(dataset.id) !== String(item.data.id)), restored]);
-  removeLocalDeletedItem(item.trashId);
+  await saveLocalDatasets([...datasets.filter((dataset) => String(dataset.id) !== String(item.data.id)), restored]);
+  await removeLocalDeletedItem(item.trashId);
 }
 
 /** Apply explicit cloud deletions; never infer deletion from an incomplete list. */
-export function reconcileLocalDatasets(remote: Array<{ id: string | number; name: string; description?: string | null; deletedAt?: string | null }>) {
+export async function reconcileLocalDatasets(remote: Array<{ id: string | number; name: string; description?: string | null; deletedAt?: string | null }>) {
   const byId = new Map(remote.map((item) => [String(item.id), item]));
   const datasets = getLocalDatasets(true);
   const reconciled = datasets.map((local) => {
@@ -217,25 +220,25 @@ export function reconcileLocalDatasets(remote: Array<{ id: string | number; name
     });
     knownCloudIds.add(cloudId);
   }
-  saveLocalDatasets(reconciled);
+  await saveLocalDatasets(reconciled);
 }
 
 /** Give a downloaded trip a local dataset alias without creating another cloud dataset. */
-export function attachTripDataset(tripId: string, cloudId: string, name: string): LocalDataset {
+export async function attachTripDataset(tripId: string, cloudId: string, name: string): Promise<LocalDataset> {
   const datasets = getLocalDatasets(true);
   const existing = datasets.find((item) => item.tripId === tripId && item.cloudId === cloudId)
     ?? datasets.find((item) => item.cloudId === cloudId);
   if (existing) return existing;
   const dataset: LocalDataset = { id: nextLocalDatasetId(), tripId, cloudId, name, createdAt: new Date().toISOString(), isLocal: true, syncStatus: "synced" };
-  saveLocalDatasets([...datasets, dataset]);
+  await saveLocalDatasets([...datasets, dataset]);
   return dataset;
 }
 
 /** Finalize only after local contents have been preserved or archived. */
-export function markProjectDeleted(id: number, deletionMode: "project-only" | "delete-data") {
+export async function markProjectDeleted(id: number, deletionMode: "project-only" | "delete-data") {
   const all = getLocalDatasets(true);
   const project = all.find(item => item.id === id);
   if (!project) throw new Error("Project is unavailable.");
-  archiveLocalItem("dataset", project.name, { ...project, deletionMode: undefined });
-  saveLocalDatasets(all.map(item => item.id === id ? { ...item, deletionMode, deletedAt: new Date().toISOString(), localRevision: crypto.randomUUID() } : item));
+  await archiveLocalItem("dataset", project.name, { ...project, deletionMode: undefined });
+  await saveLocalDatasets(all.map(item => item.id === id ? { ...item, deletionMode, deletedAt: new Date().toISOString(), localRevision: crypto.randomUUID() } : item));
 }

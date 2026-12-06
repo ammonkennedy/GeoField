@@ -40,9 +40,20 @@ export function accountCollectionKey(key: string): string {
   let owner = localStorage.getItem(ownerKey);
   if (!owner) { localStorage.setItem(ownerKey, accountId); owner = accountId; }
   if (owner === accountId && localStorage.getItem(scoped) === null && localStorage.getItem(`${scoped}__backup`) === null) {
-    for (const suffix of ["__backup", ""]) {
-      const value = localStorage.getItem(`${key}${suffix}`);
-      if (value !== null) localStorage.setItem(`${scoped}${suffix}`, value);
+    // Original legacy bytes remain a recovery copy. Commit a valid primary first;
+    // a backup-first copy can exhaust storage and strand an older revision.
+    let found = false;
+    let valid: string | null = null;
+    for (const candidate of [key, `${key}__backup`]) {
+      const raw = localStorage.getItem(candidate);
+      if (raw === null) continue;
+      found = true;
+      try { if (Array.isArray(JSON.parse(raw))) { valid = raw; break; } } catch { /* try recovery */ }
+    }
+    if (found && valid === null) throw new Error("Saved data could not be read. Original data has been preserved.");
+    if (valid !== null) {
+      localStorage.setItem(scoped, valid);
+      if (localStorage.getItem(scoped) !== valid) throw new Error("Could not verify migrated data. Original data has been preserved.");
     }
   }
   return scoped;

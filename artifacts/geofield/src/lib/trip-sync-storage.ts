@@ -22,27 +22,20 @@ export function loadSyncTrips(): SyncTrip[] {
   });
 }
 
-export function storeSyncTrips(trips: SyncTrip[]) {
+export async function storeSyncTrips(trips: SyncTrip[]) {
   const current = new Map(loadTrips(true).map((trip) => [trip.id, trip]));
-  storeTrips(
-    trips.map((trip) => {
-      const cloudId =
-        trip.datasetId && !(Number(trip.datasetId) < 0) ? trip.datasetId : null;
-      const old = current.get(trip.id);
-      const datasetId = cloudId
-        ? attachTripDataset(trip.id, cloudId, trip.name).id
-        : Number(trip.datasetId) < 0 ? old?.datasetId : undefined;
-      return {
-        ...trip,
-        datasetId,
-        cloudDatasetId: cloudId,
-      };
-    }),
-  );
+  const next = [];
+  for (const trip of trips) {
+    const cloudId = trip.datasetId && !(Number(trip.datasetId) < 0) ? trip.datasetId : null;
+    const old = current.get(trip.id);
+    const datasetId = cloudId ? (await attachTripDataset(trip.id, cloudId, trip.name)).id : Number(trip.datasetId) < 0 ? old?.datasetId : undefined;
+    next.push({ ...trip, datasetId, cloudDatasetId: cloudId });
+  }
+  await storeTrips(next);
 }
 
 /** Rebuild planned-site placeholders locally, but never replace a collected sample. */
-export function reconcileTripSites() {
+export async function reconcileTripSites() {
   const trips = loadTrips(true);
   const byId = new Map(trips.map((trip) => [trip.id, trip]));
   const queue = getQueue(true).filter((item) => {
@@ -94,5 +87,5 @@ export function reconcileTripSites() {
         queue[at] = { ...item, queuedId: queue[at].queuedId };
     }
   }
-  setQueue(queue);
+  await setQueue(queue);
 }

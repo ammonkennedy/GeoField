@@ -18,7 +18,9 @@ export function clearCloudBackfill() {
 }
 
 export function markCloudBackfillComplete(count: number) {
-  localStorage.setItem(BACKFILL_KEY, JSON.stringify({ completedAt: new Date().toISOString(), count }));
+  // Advisory optimization only; records have already been committed separately.
+  // If unavailable, a later backfill is safe and must not turn a successful sync into an error.
+  try { localStorage.setItem(BACKFILL_KEY, JSON.stringify({ completedAt: new Date().toISOString(), count })); } catch {}
 }
 
 export function needsCloudBackfill(): boolean {

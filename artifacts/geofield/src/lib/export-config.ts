@@ -423,8 +423,8 @@ export function buildStyledWorksheet(
 }
 
 /* ── localStorage helpers ────────────────────────────────────────────────── */
-export function saveExportConfig(key: string, config: ExportFormatConfig) {
-  writeAccountPreference(`export-format:${key}`, config);
+export async function saveExportConfig(key: string, config: ExportFormatConfig) {
+  await writeAccountPreference(`export-format:${key}`, config);
 }
 export function loadExportConfig(key: string): ExportFormatConfig {
   try {
@@ -434,8 +434,8 @@ export function loadExportConfig(key: string): ExportFormatConfig {
   return { ...DEFAULT_FORMAT_CONFIG };
 }
 
-export function saveColumnPrefs(key: string, columns: ExportColumn[]) {
-  writeAccountPreference(`export-columns:${key}`, columns);
+export async function saveColumnPrefs(key: string, columns: ExportColumn[]) {
+  await writeAccountPreference(`export-columns:${key}`, columns);
 }
 export function loadColumnPrefs(key: string, defaults: ExportColumn[]): ExportColumn[] {
   try {

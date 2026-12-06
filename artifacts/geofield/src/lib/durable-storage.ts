@@ -28,6 +28,7 @@ export function writeDurableArray<T>(key: string, items: T[]) {
   // Validate before overwriting either copy. Corruption is never an empty store.
   const previous = readDurableArray<T>(key);
   const primary = localStorage.getItem(key);
+  if (primary === serialized) return; // No-op sync must not allocate another backup.
   let primaryValid = false;
   try { primaryValid = primary !== null && Array.isArray(JSON.parse(primary)); } catch { /* backup is authoritative */ }
   // localStorage replacement is atomic. Redundancy must not consume the space

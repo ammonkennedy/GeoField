@@ -116,14 +116,17 @@ export async function exportStereonet(
   format: "png" | "pdf" | "csv",
   items: NetMeasurement[] = plottedMeasurements(net).items,
 ) {
-  const name = net.name.replace(/[^\p{L}\p{N}_-]/gu, "_") || "Stereonet";
+  const baseName = net.name.replace(/[^\p{L}\p{N}_-]/gu, "_") || "Stereonet";
   if (format === "csv")
     return saveFile(
       new Blob([stereonetCsv(net)], { type: "text/csv;charset=utf-8" }),
-      name + ".csv",
+      baseName + ".csv",
     );
+  const is3D = svg.getAttribute("data-net-view") === "3d";
+  const name = baseName + (is3D ? "_3D" : "");
   const clone = svg.cloneNode(true) as SVGSVGElement;
-  clone.querySelector("[data-net-geometry]")?.removeAttribute("transform");
+  // Clone the displayed 3D camera exactly; only the 2D net resets its geometry.
+  if (!is3D) clone.querySelector("[data-net-geometry]")?.removeAttribute("transform");
   clone.querySelector('[data-net-footer]')?.remove();
   const labels = stereonetExportLabels(items);
   const svgHeight = 610 + labels.length * 20;

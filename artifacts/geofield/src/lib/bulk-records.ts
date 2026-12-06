@@ -5,12 +5,12 @@ import { archiveLocalItem } from './recently-deleted.ts';
 
 export type BulkRecord = { key: string; kind: 'sample' | 'measurement'; id: string; name: string; sample?: any };
 /** Operates on current storage rather than a stale selection snapshot. */
-export function applyBulkRecord(record: BulkRecord, action: 'move' | 'delete', datasetId: string | null) {
+export async function applyBulkRecord(record: BulkRecord, action: 'move' | 'delete', datasetId: string | null) {
   if (record.kind === 'measurement') {
     const current = loadMeasurements();
     if (!current.some(item => item.id === record.id)) throw new Error('Measurement is no longer available.');
-    if (action === 'delete') deleteMeasurement(record.id);
-    else saveMeasurements(current.map(item => item.id === record.id ? { ...item, datasetId, updatedAt: new Date(Math.max(Date.now(), (Date.parse(item.updatedAt || '') || 0) + 1)).toISOString() } : item));
+    if (action === 'delete') await deleteMeasurement(record.id);
+    else await saveMeasurements(current.map(item => item.id === record.id ? { ...item, datasetId, updatedAt: new Date(Math.max(Date.now(), (Date.parse(item.updatedAt || '') || 0) + 1)).toISOString() } : item));
     return;
   }
   const queued = getQueue(true).find(item => item.queuedId === record.id || item.targetId === record.id);
@@ -22,11 +22,11 @@ export function applyBulkRecord(record: BulkRecord, action: 'move' | 'delete', d
   const payload = { sampleType: sample.sampleType, sampleId: sample.sampleId, folderId: sample.folderId ?? null, notes: sample.notes, fields: sample.fields || {} };
   if (action === 'move') {
     payload.folderId = datasetId;
-    if (queued) updateQueuedSample(queued.queuedId, payload);
-    else enqueue(payload, record.id, cloud?.updatedAt || sample.updatedAt);
+    if (queued) await updateQueuedSample(queued.queuedId, payload);
+    else await enqueue(payload, record.id, cloud?.updatedAt || sample.updatedAt);
   } else {
-    const item = queued || enqueue(payload, record.id, cloud?.updatedAt || sample.updatedAt);
-    archiveLocalItem('sample', payload.sampleId || 'Sample', item);
-    deleteQueuedSample(item.queuedId);
+    const item = queued || await enqueue(payload, record.id, cloud?.updatedAt || sample.updatedAt);
+    await archiveLocalItem('sample', payload.sampleId || 'Sample', item);
+    await deleteQueuedSample(item.queuedId);
   }
 }

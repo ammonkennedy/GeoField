@@ -19,9 +19,9 @@ export async function syncTrips(accountId: string) {
         check();
         return loadSyncTrips();
       },
-      save: (trips) => {
+      save: async (trips) => {
         check();
-        storeSyncTrips(trips);
+        await storeSyncTrips(trips);
       },
       list: () => getCloudTrips(accountId),
       get: (id) => getCloudTrip(id, accountId),
@@ -29,6 +29,6 @@ export async function syncTrips(accountId: string) {
     });
   } finally {
     check();
-    reconcileTripSites();
+    await reconcileTripSites();
   }
 }

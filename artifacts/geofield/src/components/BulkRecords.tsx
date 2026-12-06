@@ -27,7 +27,7 @@ export function BulkRecords({ samples = [], measurements = [], datasets }: { sam
     ...measurements.map(item => ({ key: `measurement:${item.id}`, id: item.id, kind: 'measurement' as const, name: String(item.label || '').trim() || (item.measurementType === 'lineation' ? 'Lineation' : 'Strike and Dip'), datasetName: datasetName(item.datasetId) })),
   ];
   const chosen = records.filter(item => selected.includes(item.key));
-  const run = (action: 'move' | 'delete') => {
+  const run = async (action: 'move' | 'delete') => {
     if (!account || account !== getStorageAccountId()) { toast({ title: 'Account changed. Reopen bulk selection.', variant: 'destructive' }); return; }
     if (action === 'move' && !target) return;
     if (action === 'move' && target !== 'uncategorized' && !datasets.some(d => String(d.cloudId || d.id) === target)) { toast({ title: 'Choose an available project', variant: 'destructive' }); return; }
@@ -35,7 +35,7 @@ export function BulkRecords({ samples = [], measurements = [], datasets }: { sam
     setBusy(true);
     const completed = new Set<string>(); const errors: string[] = [];
     for (const item of chosen) {
-      try { applyBulkRecord(item, action, target === 'uncategorized' ? null : target); completed.add(item.key); }
+      try { await applyBulkRecord(item, action, target === 'uncategorized' ? null : target); completed.add(item.key); }
       catch (error) { errors.push(`${item.name}: ${error instanceof Error ? error.message : 'Could not save'}`); }
     }
     setSelected(current => current.filter(key => !completed.has(key)));
@@ -52,7 +52,7 @@ export function BulkRecords({ samples = [], measurements = [], datasets }: { sam
         <div className="max-h-[40dvh] space-y-1 overflow-auto">{records.map(item => <label key={item.key} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border p-3"><input type="checkbox" checked={selected.includes(item.key)} onChange={event => setSelected(current => event.target.checked ? [...current, item.key] : current.filter(key => key !== item.key))} /><span className="min-w-0 break-words text-sm"><span className="font-medium">{item.name}</span><span className="ml-2 text-xs text-muted-foreground">{item.kind}</span><span className="mt-1 block text-xs text-muted-foreground">Project: {item.datasetName}</span></span></label>)}</div>
         {samples.some(item => item.fields?.collectionStatus === 'planned') && <p className="text-xs text-muted-foreground">Future sample sites are managed from their trip; this selection includes collected samples and measurements.</p>}
         <label className="block space-y-1 text-sm">Move to project<select aria-label="Bulk destination project" className="h-11 w-full rounded-md border bg-card px-2" value={target} onChange={event => setTarget(event.target.value)}><option value="">Choose project</option><option value="uncategorized">Uncategorized</option>{datasets.map(d => <option key={d.id} value={String(d.cloudId || d.id)}>{d.name}</option>)}</select></label>
-        <div className="flex flex-wrap gap-2"><Button type="button" disabled={busy || !chosen.length || !target} onClick={() => run('move')}>Move selected</Button><Button type="button" variant="destructive" disabled={busy || !chosen.length} onClick={() => run('delete')}>Delete selected</Button></div>
+        <div className="flex flex-wrap gap-2"><Button type="button" disabled={busy || !chosen.length || !target} onClick={async () => await run('move')}>Move selected</Button><Button type="button" variant="destructive" disabled={busy || !chosen.length} onClick={async () => await run('delete')}>Delete selected</Button></div>
       </DialogContent>
     </Dialog>
   </>;

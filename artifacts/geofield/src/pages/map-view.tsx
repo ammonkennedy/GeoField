@@ -1,3 +1,4 @@
+import { coordinateBounds } from "@/lib/numeric-extent";
 import { Capacitor } from "@capacitor/core";
 import { SATELLITE_SOURCE } from "@/lib/satellite-map";
 import { TOPOGRAPHIC_MAP } from "@/lib/topographic-map";
@@ -931,10 +932,8 @@ export default function MapViewPage() {
     if (allCoords.length === 1) {
       map.flyTo({ center: allCoords[0], zoom: 13 });
     } else if (allCoords.length > 1) {
-      const lngs = allCoords.map((c) => c[0]);
-      const lats = allCoords.map((c) => c[1]);
       map.fitBounds(
-        [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
+        coordinateBounds(allCoords),
         { padding: 80 }
       );
     }
@@ -1229,10 +1228,10 @@ export default function MapViewPage() {
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: layer.color }} />
                 <span>{layer.name}</span>
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     if (!requireAccountForSave(authData?.user, setLocation, "/map")) return;
                     if (!confirm(`Remove the "${layer.name}" layer?`)) return;
-                    deleteCustomLayer(layer.id);
+                    await deleteCustomLayer(layer.id);
                   }}
                   className="ml-0.5 text-muted-foreground hover:text-destructive transition-colors"
                   title="Remove layer"
@@ -1451,7 +1450,7 @@ export default function MapViewPage() {
               <Button
                 className="flex-1"
                 disabled={!newLayerName.trim() || !newLayerGeoJson}
-                onClick={() => {
+                onClick={async () => {
                   if (!newLayerName.trim() || !newLayerGeoJson) return;
                   if (!requireAccountForSave(authData?.user, setLocation, "/map")) return;
                   const layer: CustomMapLayer = {
@@ -1461,7 +1460,7 @@ export default function MapViewPage() {
                     geojson: newLayerGeoJson,
                     createdAt: new Date().toISOString(),
                   };
-                  addCustomLayer(layer);
+                  await addCustomLayer(layer);
                   setLayerModalOpen(false);
                   setNewLayerGeoJson(null);
                   setNewLayerFileName("");

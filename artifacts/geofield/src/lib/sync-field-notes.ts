@@ -8,7 +8,7 @@ export async function syncFieldNotes(accountId: string) {
   if (!accountId) return 0;
   return syncNoteRecords({
     load: () => loadFieldNotes(accountId),
-    save: (notes) => storeFieldNotes(accountId, notes),
+    save: async (notes) => await storeFieldNotes(accountId, notes),
     list: () => getFieldNotes(accountId),
     get: (id) => getFieldNote(id, accountId),
     write: (note, exists) => saveCloudFieldNote({ ...note, photos: note.photos.map(({ id, fileName, cloudKey, caption, kind, mimeType }) => ({ id, fileName, cloudKey: cloudKey!, caption, kind, mimeType })) } as CloudFieldNote, exists, accountId),

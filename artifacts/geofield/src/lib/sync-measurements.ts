@@ -5,7 +5,7 @@ import {
 
 interface SyncStore<T extends MeasurementRecord> {
   load: () => T[];
-  save: (items: T[]) => void;
+  save: (items: T[]) => void | Promise<void>;
   list: () => Promise<T[]>;
   prepare?: (item: T) => Promise<T>;
   get?: (id: string) => Promise<T | null>;
@@ -119,7 +119,7 @@ export async function syncMeasurementRecords<T extends MeasurementRecord>(
           remoteById.set(recoveryId, recovered);
           const current = store.load();
           if (!current.some((record) => record.id === recovered.id))
-            store.save([
+            await store.save([
               ...current,
               { ...recovered, cloudUpdatedAt: recovered.updatedAt },
             ]);
@@ -159,7 +159,7 @@ export async function syncMeasurementRecords<T extends MeasurementRecord>(
           "Cloud did not confirm all measurement fields. The full local edit remains pending.",
         );
       // Persist each acknowledgment before another upload/download can fail.
-      store.save(
+      await store.save(
         store.load().map((latest) => {
           if (latest.id !== item.id) return latest;
           if (JSON.stringify(latest) !== JSON.stringify(item))
@@ -190,7 +190,7 @@ export async function syncMeasurementRecords<T extends MeasurementRecord>(
   const merged = mergeMeasurements(current, fresh, before);
   // Acknowledged records now differ from the initial snapshot, so stale
   // listings cannot revert them. Other unchanged records can still refresh.
-  store.save(merged);
+  await store.save(merged);
   if (errors.length)
     throw new AggregateError(
       errors,

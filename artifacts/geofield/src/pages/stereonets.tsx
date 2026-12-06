@@ -1,3 +1,5 @@
+import { Stereonet3DPlot } from "@/components/Stereonet3DPlot";
+import { DEFAULT_NET_CAMERA } from "@/lib/stereonet/view3d";
 import { StructureTypeSelect } from "@/components/StructureTypeSelect";
 import { useSearch } from "wouter";
 import { useGetFolders } from "@workspace/api-client-react";
@@ -59,6 +61,8 @@ export default function StereonetsPage() {
   const [feature, setFeature] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [dataNetId, setDataNetId] = useState<string | null>(null);
+  const [view3D, setView3D] = useState(false);
+  const [camera, setCamera] = useState(DEFAULT_NET_CAMERA);
   const svgRef = useRef<SVGSVGElement>(null);
   const sourceDatasets = [
     ...(cloudDatasets ?? []),
@@ -146,9 +150,9 @@ export default function StereonetsPage() {
     setMessage("Temporary — click Save to project to keep changes.");
     return true;
   }
-  function persist(next: Stereonet) {
+  async function persist(next: Stereonet) {
     try {
-      const saved = saveStereonet(next, account.current);
+      const saved = await saveStereonet(next, account.current);
       savedBase.current = saved;
       setNet(saved);
       setError("");
@@ -354,6 +358,7 @@ export default function StereonetsPage() {
                 </div>
               )}
               <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant={view3D ? "default" : "outline"} aria-pressed={view3D} onClick={() => setView3D(value => !value)}>3D</Button>
                 <Button
                   size="sm"
                   variant="outline"
@@ -363,18 +368,18 @@ export default function StereonetsPage() {
                 >
                   {dataNetId === net.id ? "Hide data" : "Display data"}
                 </Button>
-                <Button size="sm" variant="outline" disabled={!net.savedDatasetId} onClick={() => persist(net)}>
+                <Button size="sm" variant="outline" disabled={!net.savedDatasetId} onClick={async () => await persist(net)}>
                   Save to project
                 </Button>
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => {
+                  onClick={async () => {
                     if (
                       window.confirm(
                         `Delete stereonet “${net.name}”? Original GeoField measurements will remain.`,
                       ) &&
-                      (!savedBase.current || persist({ ...net, deletedAt: new Date().toISOString() }))
+                      (!savedBase.current || await persist({ ...net, deletedAt: new Date().toISOString() }))
                     )
                       setNet(null);
                   }}
@@ -385,7 +390,9 @@ export default function StereonetsPage() {
               <p role="status" className="text-xs text-muted-foreground">
                 {message}
               </p>
-              <StereonetPlot net={net} items={plotted.items} svgRef={svgRef} />
+              {view3D
+                ? <Stereonet3DPlot net={net} items={plotted.items} svgRef={svgRef} camera={camera} onCameraChange={setCamera} />
+                : <StereonetPlot net={net} items={plotted.items} svgRef={svgRef} />}
               <div className="grid grid-cols-3 gap-2">
                 {(["png", "pdf", "csv"] as const).map((f) => (
                   <Button
@@ -400,7 +407,7 @@ export default function StereonetsPage() {
                 ))}
               </div>
               <p className="text-xs text-muted-foreground">
-                Figure exports use the full net
+                Figure exports use the current 2D or 3D view
                 and visible data; CSV includes all measurements and original
                 metadata.
               </p>

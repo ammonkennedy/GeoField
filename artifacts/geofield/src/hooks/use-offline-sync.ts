@@ -82,13 +82,13 @@ async function syncStrikeDipMeasurements(accountId: string) {
   const check = () => { if (getStorageAccountId() !== accountId) throw new Error("Account changed during sync. Local data has been preserved."); };
   check();
   // Repair links left with a local ID by older versions before comparing revisions.
-  saveMeasurements(loadMeasurements(true));
+  await saveMeasurements(loadMeasurements(true));
   let count = 0;
   let syncError: unknown;
   try { count = await syncMeasurementRecords<StrikeDipMeasurement>({
     prepare: (item) => preparePhotoForMeasurement(item, accountId),
     load: () => { check(); return loadMeasurements(true); },
-    save: (items) => { check(); saveMeasurements(items, { fromSync: true }); },
+    save: async (items) => { check(); await saveMeasurements(items, { fromSync: true }); },
     get: async (id) => await getStrikeDipMeasurement(id, accountId) as unknown as StrikeDipMeasurement | null,
     list: async () => { await requireFieldNoteAccount(accountId); return await getStrikeDipMeasurements(true, accountId) as unknown as StrikeDipMeasurement[]; },
     create: async (item) => { await requireFieldNoteAccount(accountId); return await createStrikeDipMeasurement({ ...item, createdAt: item.createdAt ?? new Date().toISOString(), updatedAt: item.updatedAt ?? new Date().toISOString() } as any, accountId) as unknown as StrikeDipMeasurement; },
@@ -152,12 +152,12 @@ async function syncLocalDataset(dataset: LocalDataset, checkAccount: () => void,
       else if ((saved as any).deletedAt) throw new Error("This project was deleted on another device. Your offline edit is still saved; restore the project explicitly before syncing it.");
     }
     checkAccount();
-    markLocalDatasetSynced(dataset.id, dataset.cloudId, dataset.localRevision);
+    await markLocalDatasetSynced(dataset.id, dataset.cloudId, dataset.localRevision);
     return dataset.cloudId;
   }
-  setLocalDatasetSyncStatus(dataset.id, "syncing");
+  await setLocalDatasetSyncStatus(dataset.id, "syncing");
   try {
-    const id = getLocalDatasetSyncId(dataset.id);
+    const id = await getLocalDatasetSyncId(dataset.id);
     let created;
     try {
       created = await createFolder({
@@ -184,11 +184,11 @@ async function syncLocalDataset(dataset: LocalDataset, checkAccount: () => void,
     checkAccount();
     if (dataset.deletedAt) await deleteFolder({ id: cloudId, accountId });
     checkAccount();
-    markLocalDatasetSynced(dataset.id, cloudId, dataset.localRevision);
+    await markLocalDatasetSynced(dataset.id, cloudId, dataset.localRevision);
     return cloudId;
   } catch (error) {
     checkAccount();
-    setLocalDatasetSyncStatus(dataset.id, "error");
+    await setLocalDatasetSyncStatus(dataset.id, "error");
     throw error;
   }
 }
@@ -338,7 +338,7 @@ export function useOfflineSync() {
         }
 
         checkAccount();
-        reconcileQueuedDatasetIds(getLocalDatasets(true));
+        await reconcileQueuedDatasetIds(getLocalDatasets(true));
         const queue = getSyncableQueue();
         for (const item of queue) {
           if (
@@ -362,10 +362,10 @@ export function useOfflineSync() {
               delete: async (id) => { await requireFieldNoteAccount(accountId); await deleteSample({ id, accountId }); return getSample(id, accountId); },
               restore: async (id) => { await requireFieldNoteAccount(accountId); await restoreSample(id, accountId); return getSample(id, accountId); },
               cache: async (saved) => { checkAccount(); await cacheCloudSamples([...getCachedCloudSamples().filter((sample) => String(sample.id) !== String(saved.id)), saved]); },
-              remove: (id) => { checkAccount(); removeFromQueue(id); },
-              rebase: (current, saved) => {
+              remove: async (id) => { checkAccount(); await removeFromQueue(id); },
+              rebase: async (current, saved) => {
                 checkAccount();
-                setQueue(getQueue(true).map(record => record.queuedId === current.queuedId && JSON.stringify(record) === JSON.stringify(current)
+                await setQueue(getQueue(true).map(record => record.queuedId === current.queuedId && JSON.stringify(record) === JSON.stringify(current)
                   ? { ...record, targetId: String(saved.id), baseUpdatedAt: saved.updatedAt } : record));
               },
             });
@@ -391,9 +391,9 @@ export function useOfflineSync() {
               queryClient.setQueryData(getGetSamplesQueryKey(), cached);
               return samples;
             }),
-            getFolders(true, accountId).then(folders => {
+            getFolders(true, accountId).then(async folders => {
               checkAccount();
-              reconcileLocalDatasets(folders);
+              await reconcileLocalDatasets(folders);
               queryClient.setQueryData(getGetFoldersQueryKey(), folders.filter((item: any) => !item.deletedAt));
               return folders;
             }),
@@ -435,7 +435,7 @@ export function useOfflineSync() {
             }
           }
           if (foldersResult.status === "fulfilled") {
-            reconcileLocalDatasets(foldersResult.value);
+            await reconcileLocalDatasets(foldersResult.value);
             queryClient.setQueryData(
               getGetFoldersQueryKey(),
               foldersResult.value.filter((item: any) => !item.deletedAt),

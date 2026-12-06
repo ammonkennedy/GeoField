@@ -1,3 +1,8 @@
+import { initializeProjectRecords } from "@/lib/local-datasets";
+import { initializeTripRecords } from "@/lib/trips";
+import { initializeStereonetRecords } from "@/lib/stereonet/storage";
+import { initializeRecordStorage } from "@/lib/record-storage";
+import { initializeMeasurementRecords } from "@/lib/strike-dip-measurements";
 import { releaseIdenticalAccountBackups } from "@/lib/durable-storage";
 import { initializeAccountPreferences } from "@/lib/account-preferences";
 import { useEffect, useState } from "react";
@@ -34,9 +39,14 @@ function TrackStorageReady({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     Promise.resolve().then(async () => {
       releaseIdenticalAccountBackups();
-      // Move legacy sample/track data out of localStorage before importing settings.
+      // Reclaim migrated record arrays before legacy caches/settings need any small markers.
+      await initializeRecordStorage(true);
       await Promise.all([initializeTrackStorage(), initializeSampleCache()]);
-      initializeAccountPreferences();
+      await initializeProjectRecords();
+      await initializeMeasurementRecords();
+      await initializeTripRecords();
+      await initializeStereonetRecords();
+      await initializeAccountPreferences();
     }).then(() => { if (!cancelled) setReady(true); })
       .catch(error => { if (!cancelled) setError(error?.message || "Could not load saved data."); });
     return () => { cancelled = true; };

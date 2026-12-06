@@ -1,4 +1,4 @@
-import { readDurableArray, writeDurableArray } from './durable-storage.ts';
+import { readRecordArray as readDurableArray, writeRecordArray } from './record-storage.ts';
 import { loadFieldNotes } from './field-notes.ts';
 
 export interface NoteFolder {
@@ -16,21 +16,21 @@ const key = (accountId: string) => `geofield_note_folders:${accountId}`;
 export function loadNoteFolders(accountId: string): NoteFolder[] {
   return accountId ? readDurableArray<NoteFolder>(key(accountId)) : [];
 }
-export function storeNoteFolders(accountId: string, folders: NoteFolder[]) {
+export async function storeNoteFolders(accountId: string, folders: NoteFolder[]) {
   if (!accountId) throw new Error('Sign in to save note folders.');
-  writeDurableArray(key(accountId), folders);
+  await writeRecordArray(key(accountId), folders);
   window.dispatchEvent(new Event(NOTE_FOLDERS_UPDATED));
 }
-export function createNoteFolder(accountId: string, name: string): NoteFolder {
+export async function createNoteFolder(accountId: string, name: string): Promise<NoteFolder> {
   name = name.trim();
   if (!name || name.length > 120) throw new Error('Enter a folder name between 1 and 120 characters.');
   const now = new Date().toISOString();
   const folder: NoteFolder = { id: crypto.randomUUID(), name, noteIds: [], createdAt: now, updatedAt: now, localRevision: crypto.randomUUID() };
-  storeNoteFolders(accountId, [folder, ...loadNoteFolders(accountId)]);
+  await storeNoteFolders(accountId, [folder, ...loadNoteFolders(accountId)]);
   return folder;
 }
 /** Change references only; note contents, photos and creation dates are untouched. */
-export function updateFolderNotes(accountId: string, folderId: string, ids: string[], remove = false) {
+export async function updateFolderNotes(accountId: string, folderId: string, ids: string[], remove = false) {
   const folders = loadNoteFolders(accountId);
   const folder = folders.find(item => item.id === folderId && !item.deletedAt);
   if (!folder) throw new Error('This folder is no longer available. Your notes are still in All Notes.');
@@ -44,6 +44,6 @@ export function updateFolderNotes(accountId: string, folderId: string, ids: stri
     updatedAt: new Date(Math.max(Date.now(), (Date.parse(folder.updatedAt) || 0) + 1)).toISOString(),
     localRevision: crypto.randomUUID(),
   };
-  storeNoteFolders(accountId, folders.map(item => item.id === folderId ? next : item));
+  await storeNoteFolders(accountId, folders.map(item => item.id === folderId ? next : item));
   return next;
 }

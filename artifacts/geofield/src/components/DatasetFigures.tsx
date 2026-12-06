@@ -1,3 +1,4 @@
+import { numericExtent } from "@/lib/numeric-extent";
 import { histogram, correlation, linePoints, descriptiveStatistics } from "@/lib/figure-statistics";
 import { sampleFigureFields, figureParameters, figureNumber } from "@/lib/sample-figures";
 import { measurementFigureRecords } from "@/lib/measurement-figures";
@@ -228,8 +229,7 @@ function BoxFigure({ data, paramLabel, paramUnit, labelPoints }: { data: any[]; 
     };
   });
   const values = data.map((item) => item.value);
-  const minValue = Math.min(...values);
-  const maxValue = Math.max(...values);
+  const [minValue, maxValue] = numericExtent(values);
   const span = maxValue - minValue || 1;
   const domainMin = minValue - span * 0.08;
   const domainMax = maxValue + span * 0.08;

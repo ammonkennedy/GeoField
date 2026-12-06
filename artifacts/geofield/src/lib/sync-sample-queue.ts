@@ -10,8 +10,8 @@ interface QueueStore {
   cache: (saved: any) => void | Promise<void>;
   delete?: (id: string) => Promise<unknown>;
   restore?: (id: string) => Promise<unknown>;
-  remove: (id: string) => void;
-  rebase?: (current: QueuedSample, saved: any) => void;
+  remove: (id: string) => void | Promise<void>;
+  rebase?: (current: QueuedSample, saved: any) => void | Promise<void>;
 }
 
 async function createConfirmed(id: string, payload: QueuedSample["payload"], store: QueueStore) {
@@ -79,11 +79,11 @@ export async function syncQueuedSample(item: QueuedSample, store: QueueStore) {
   // Keep a durable downloaded copy BEFORE removing the only local queue copy.
   await store.cache(saved);
   const current = store.load().find((record) => record.queuedId === item.queuedId);
-  if (current && JSON.stringify(current) === JSON.stringify(item)) store.remove(item.queuedId);
+  if (current && JSON.stringify(current) === JSON.stringify(item)) await store.remove(item.queuedId);
   else if (current && !item.deletedAt && !item.restore && saved.updatedAt && sameSampleAfterUpload(saved, item.payload)) {
     // This device changed the sample while its previous version was uploading.
     // Continue as an update to that confirmed version, not another create.
-    store.rebase?.(current, saved);
+    await store.rebase?.(current, saved);
   }
   return Boolean(current && JSON.stringify(current) !== JSON.stringify(item));
 }

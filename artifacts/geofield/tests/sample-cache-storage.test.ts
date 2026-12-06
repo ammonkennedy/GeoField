@@ -44,6 +44,7 @@ test('database failure preserves legacy bytes and failed writes preserve committ
   try {
     // Reopening after an app update must work even when new writes hit quota.
     await initializeSampleCache(true);
+    await mutateSampleCache(rows => structuredClone(rows));
     assert.deepEqual(readSampleCache(), [{id:'saved'}]);
     await assert.rejects(mutateSampleCache(() => [{id:'unsaved'}]), /full/);
     assert.deepEqual(readSampleCache(), [{id:'saved'}]);

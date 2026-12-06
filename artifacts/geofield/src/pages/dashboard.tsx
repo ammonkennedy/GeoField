@@ -194,10 +194,10 @@ export default function Dashboard() {
     setDeletingProject(true);
     try {
       const dataset = getLocalDatasets(true).find(item => String(item.id) === String(activeFolder.id) || item.cloudId === String(activeFolder.id))
-        ?? editCloudDatasetOffline(activeFolder.id, { name: activeFolder.name, description: activeFolder.description ?? '' });
+        ?? await editCloudDatasetOffline(activeFolder.id, { name: activeFolder.name, description: activeFolder.description ?? '' });
       if (samples?.length) await cacheCloudSamples(samples);
       await applyProjectContents(dataset, mode, String(authData.user.id));
-      markProjectDeleted(dataset.id, mode);
+      await markProjectDeleted(dataset.id, mode);
       setDeleteProjectOpen(false);
       toast({ title: mode === 'delete-data' ? 'Project and contents moved to Recently Deleted' : 'Project deleted; contents kept', description: 'Saved on this device. Cloud changes will sync when connected.' });
       setLocation('/');
@@ -236,13 +236,13 @@ export default function Dashboard() {
     } finally { setImportingProject(false); }
   };
 
-  const handleDeleteSample = () => {
+  const handleDeleteSample = async () => {
     if (!requireAccountForSave(authData?.user, setLocation)) return;
     if (!deleteId) return;
     if (getQueue().some((item) => item.queuedId === deleteId)) {
       const queued = getQueue().find((item) => item.queuedId === deleteId);
-      if (queued) archiveLocalItem("sample", queued.payload.sampleId || "Offline sample", queued);
-      deleteQueuedSample(String(deleteId));
+      if (queued) await archiveLocalItem("sample", queued.payload.sampleId || "Offline sample", queued);
+      await deleteQueuedSample(String(deleteId));
       setDeleteId(null);
       return;
     }
@@ -444,12 +444,12 @@ export default function Dashboard() {
             <div className="space-y-3 p-3 sm:p-5">
               {orderMeasurements(filteredMeasurements).reverse().map((measurement, index) => (
                 <MeasurementRow key={measurement.id} measurement={measurement} index={index} allFolders={allFolders}
-                  onChange={patch => {
+                  onChange={async patch => {
                     if (!requireAccountForSave(authData?.user, setLocation, window.location.pathname)) return false;
                     try {
                       const current = loadMeasurements();
                       if (!current.some(item => item.id === measurement.id)) throw new Error("This measurement is no longer available.");
-                      saveMeasurements(current.map(item => item.id === measurement.id ? {
+                      await saveMeasurements(current.map(item => item.id === measurement.id ? {
                         ...applyMeasurementEdit(item, patch),
                         updatedAt: new Date(Math.max(Date.now(), (Date.parse(item.updatedAt || "") || 0) + 1)).toISOString(),
                       } : item));
@@ -460,10 +460,10 @@ export default function Dashboard() {
                       return false;
                     }
                   }}
-                  onDelete={() => {
+                  onDelete={async () => {
                     if (!requireAccountForSave(authData?.user, setLocation, window.location.pathname)) return;
                     if (!confirm(`Delete "${measurement.label || "this measurement"}"? You can restore it from Settings.`)) return;
-                    try { deleteMeasurement(measurement.id); setMeasurements(loadMeasurements()); }
+                    try { await deleteMeasurement(measurement.id); setMeasurements(loadMeasurements()); }
                     catch { toast({ title: "Measurement could not be deleted", description: "Please try again.", variant: "destructive" }); }
                   }}
                 />

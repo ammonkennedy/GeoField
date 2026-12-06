@@ -50,12 +50,12 @@ export function ImportSampleData({ projectId }: { projectId: string | number }) 
     } catch (cause) { if (token === generation.current) setError(cause instanceof Error ? cause.message : 'Could not read this spreadsheet.'); }
     finally { if (token === generation.current) setBusy(false); }
   }
-  function save() {
+  async function save() {
     if (saving.current || !preview.payloads.length || preview.errors.length) return;
     saving.current = true;
     try {
       assertStorageAccount(owner.current);
-      const count = importSampleBatch(preview.payloads, owner.current!);
+      const count = await importSampleBatch(preview.payloads, owner.current!);
       setRows([]); setBook(null); setMappings([]);
       setError('');
       setResult(`${count} samples saved to this project on this device. They will sync when connected.`);

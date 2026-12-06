@@ -3,7 +3,7 @@ import type { FieldNote, NotePhoto } from "./field-notes.ts";
 
 interface NoteSyncStore {
   load: () => FieldNote[];
-  save: (notes: FieldNote[]) => void;
+  save: (notes: FieldNote[]) => void | Promise<void>;
   list: () => Promise<FieldNote[]>;
   get?: (id: string) => Promise<FieldNote | null>;
   uploadPhoto: (noteId: string, photo: NotePhoto) => Promise<NotePhoto>;
@@ -48,7 +48,7 @@ export async function syncNoteRecords(store: NoteSyncStore) {
         }
         remote.push(recovered);
         const current = store.load();
-        if (!current.some((item) => item.id === recovered.id)) store.save([...current, withLocalPhotos(recovered)]);
+        if (!current.some((item) => item.id === recovered.id)) await store.save([...current, withLocalPhotos(recovered)]);
       }
     }
     let saved: FieldNote;
@@ -61,7 +61,7 @@ export async function syncNoteRecords(store: NoteSyncStore) {
     }
     if (!confirmsNote(saved, sent)) throw new Error("Cloud did not confirm your complete field note. It is still saved on this device.");
     // Do not make a later note or photo failure replay this confirmed write.
-    store.save(store.load().map((latest) => {
+    await store.save(store.load().map((latest) => {
       if (latest.id !== note.id) return latest;
       if (JSON.stringify(latest) === JSON.stringify(note)) return withLocalPhotos({ ...saved, localRevision: undefined }, latest);
       return { ...latest, cloudUpdatedAt: saved.updatedAt, photos: latest.photos.map((photo) => ({ ...photo, cloudKey: saved.photos.find((item) => item.id === photo.id)?.cloudKey ?? photo.cloudKey })) };
@@ -73,13 +73,14 @@ export async function syncNoteRecords(store: NoteSyncStore) {
   // text or attachments, including changes made while a photo was uploading.
   const current = store.load();
   const merged = [...current];
+  const indices = new Map(merged.map((item, index) => [item.id, index]));
   for (const cloud of remote) {
     if (acknowledged.has(cloud.id)) continue;
-    const index = merged.findIndex((item) => item.id === cloud.id);
-    if (index < 0) merged.push(withLocalPhotos(cloud));
+    const index = indices.get(cloud.id);
+    if (index === undefined) { indices.set(cloud.id, merged.length); merged.push(withLocalPhotos(cloud)); }
     else if (!merged[index].localRevision && Date.parse(cloud.updatedAt) > Date.parse(merged[index].updatedAt)) merged[index] = withLocalPhotos(cloud, merged[index]);
   }
-  store.save(merged);
+  await store.save(merged);
   // Download photos for offline use. Merge only cache pointers into current
   // storage afterward so this slower step cannot revert typing or deletion.
   for (const note of merged) {
@@ -89,7 +90,7 @@ export async function syncNoteRecords(store: NoteSyncStore) {
       try {
       const cached = await store.cachePhoto(photo);
       if (cached.localKey === photo.localKey) continue;
-      store.save(store.load().map((current) => current.id !== note.id ? current : { ...current, photos: current.photos.map((item) => item.id === photo.id && item.cloudKey === photo.cloudKey ? { ...item, localKey: cached.localKey } : item) }));
+      await store.save(store.load().map((current) => current.id !== note.id ? current : { ...current, photos: current.photos.map((item) => item.id === photo.id && item.cloudKey === photo.cloudKey ? { ...item, localKey: cached.localKey } : item) }));
       } catch (error) { errors.push(error); }
     }
   }

@@ -1,3 +1,4 @@
+import { withRecordEdit } from "@/lib/record-storage";
 import { readAccountPreference, writeAccountPreference } from "@/lib/account-preferences";
 import { useAccountPreferencesRevision } from "@/hooks/use-account-preferences";
 import { BulkRecords } from "@/components/BulkRecords";
@@ -155,9 +156,9 @@ export default function StrikeDipPage() {
     } catch { /* Keep usable defaults if preferences are unavailable. */ }
     return defaults;
   }, [presetAccount, presetRevision, preferenceRevision]);
-  const updatePreset = (key: keyof typeof presets, value: string) => {
+  const updatePreset = async (key: keyof typeof presets, value: string) => {
     try {
-      writeAccountPreference(`clinometer:${key}`, value);
+      await writeAccountPreference(`clinometer:${key}`, value);
       setPresetRevision(revision => revision + 1);
     } catch { toast({ title: "Could not save preset", description: "Check available device storage and try again.", variant: "destructive" }); }
   };
@@ -192,8 +193,8 @@ export default function StrikeDipPage() {
   // Persist user changes immediately against current storage. Writing a whole
   // React snapshot in an effect could overwrite a concurrent sync or lose an
   // assignment when navigating away before the effect ran.
-  const changeMeasurements = (update: (current: StrikeDipMeasurement[]) => StrikeDipMeasurement[]) => {
-    saveMeasurements(update(loadMeasurements()));
+  const changeMeasurements = async (update: (current: StrikeDipMeasurement[]) => StrikeDipMeasurement[]) => {
+    await withRecordEdit("geofield_strike_dip", async () => await saveMeasurements(update(loadMeasurements())));
     setMeasurements(loadMeasurements());
   };
 
@@ -226,12 +227,12 @@ export default function StrikeDipPage() {
     };
   }, []);
 
-  const addMeasurementWithGps = (measurement: StrikeDipMeasurement, successTitle?: string, successDescription?: string, openSheet = true) => {
+  const addMeasurementWithGps = async (measurement: StrikeDipMeasurement, successTitle?: string, successDescription?: string, openSheet = true) => {
     if (!requireAccountForSave(authData?.user, setLocation, "/strike-dip")) return false;
     const savingAccountId = getStorageAccountId();
     measurement = stampMeasurementAtSave(measurement);
     // Persist immediately; GPS and elevation refine the saved record asynchronously.
-    try { changeMeasurements((prev) => [...prev, measurement]); }
+    try { await changeMeasurements((prev) => [...prev, measurement]); }
     catch {
       toast({ title: "Measurement could not be saved", description: "The reading is still open. Check available device storage and try again.", variant: "destructive" });
       return false;
@@ -239,11 +240,11 @@ export default function StrikeDipPage() {
     if (openSheet) setNewlyCreatedId(measurement.id);
     if (successTitle) toast({ title: successTitle, description: successDescription });
     void getAccuratePosition().then(
-      (position) => {
+      async (position) => {
         if (!savingAccountId || getStorageAccountId() !== savingAccountId) return;
         // Merge into the latest saved record so typing, photos, dataset changes,
         // or deletion while GPS is pending cannot be overwritten or resurrected.
-        try { changeMeasurements((current) => current.map((item) => {
+        try { await changeMeasurements((current) => current.map((item) => {
           if (item.id !== measurement.id || item.location !== measurement.location ||
               item.latitude !== measurement.latitude || item.longitude !== measurement.longitude) return item;
           return {
@@ -268,7 +269,7 @@ export default function StrikeDipPage() {
     setManualOpen(true);
   };
 
-  const saveManualMeasurement = () => {
+  const saveManualMeasurement = async () => {
     if (!requireAccountForSave(authData?.user, setLocation, "/strike-dip")) return;
     const validStrike = validMeasurementAngle(manualDraft.strike, 360, true);
     const validDip = validMeasurementAngle(manualDraft.dip, 90);
@@ -281,22 +282,22 @@ export default function StrikeDipPage() {
     const dipDegrees = validDip;
     const dipDirectionDegrees = ((strikeDegrees + 90) % 360);
     const measurement: StrikeDipMeasurement = { ...manualDraft, strike, dip, strikeDegrees, dipDegrees, dipDirectionDegrees, dipDir: `${dipDirectionDegrees.toString().padStart(3, "0")}° ${deriveDipDir(strike)}`, convention: "right-hand-rule", northReference: "magnetic", quality: "manual", updatedAt: new Date().toISOString() };
-    if (addMeasurementWithGps(measurement, "Measurement saved", `Strike ${strike}° / Dip ${dip}°`)) setManualOpen(false);
+    if (await addMeasurementWithGps(measurement, "Measurement saved", `Strike ${strike}° / Dip ${dip}°`)) setManualOpen(false);
   };
 
-  const updateMeasurementById = (id: string, patch: Partial<StrikeDipMeasurement>) => {
+  const updateMeasurementById = async (id: string, patch: Partial<StrikeDipMeasurement>) => {
     if (!requireAccountForSave(authData?.user, setLocation, "/strike-dip")) return false;
     try {
-      changeMeasurements((prev) => prev.map((item) => item.id === id ? { ...applyMeasurementEdit(item, patch), updatedAt: new Date().toISOString() } : item));
+      await changeMeasurements((prev) => prev.map((item) => item.id === id ? { ...applyMeasurementEdit(item, patch), updatedAt: new Date().toISOString() } : item));
       return true;
     } catch (error) { toast({ title: "Measurement edit could not be saved", description: error instanceof Error ? error.message : "Please try again.", variant: "destructive" }); return false; }
   };
 
-  const deleteMeasurementById = (id: string) => {
+  const deleteMeasurementById = async (id: string) => {
     if (!requireAccountForSave(authData?.user, setLocation, "/strike-dip")) return;
     const measurement = measurements.find((item) => item.id === id);
     if (!measurement || !confirm(`Delete "${measurement.label || "this measurement"}"? You can restore it from Settings.`)) return;
-    deleteMeasurement(id);
+    await deleteMeasurement(id);
     setMeasurements(loadMeasurements());
   };
 
@@ -328,9 +329,11 @@ export default function StrikeDipPage() {
     toast({ title: result === "shared" ? "Export ready" : "Exported", description: `${visibleMeasurements.length} measurements prepared for Excel (photos not included).` });
   };
 
-  const clearAll = () => {
+  const clearAll = async () => {
     if (!confirm(`Delete all ${measurements.length} measurements? You can restore them from Settings.`)) return;
-    measurements.forEach((measurement) => deleteMeasurement(measurement.id));
+    try {
+      for (const measurement of measurements) await deleteMeasurement(measurement.id);
+    } catch (error) { toast({ title: "Could not finish deleting measurements", description: error instanceof Error ? error.message : "Please retry.", variant: "destructive" }); }
     setMeasurements(loadMeasurements());
   };
 
@@ -427,8 +430,8 @@ export default function StrikeDipPage() {
                 index={idx}
                 allFolders={allFolders}
                 initiallyOpen={m.id === newlyCreatedId}
-                onChange={(updated) => updateMeasurementById(m.id, updated)}
-                onDelete={() => deleteMeasurementById(m.id)}
+                onChange={async (updated) => await updateMeasurementById(m.id, updated)}
+                onDelete={async () => await deleteMeasurementById(m.id)}
               />
             ))}
           </div>
@@ -444,14 +447,14 @@ export default function StrikeDipPage() {
           const selectClass = "h-10 w-full rounded-md border border-slate-600 bg-slate-900 px-2 text-sm text-white";
           return <div className="space-y-3 rounded-xl border border-slate-700 p-3">
             <p className="text-xs text-slate-400">Presets stay selected for your next measurements.</p>
-            <label className="block space-y-1 text-sm"><span>Feature type</span><select aria-label="Capture feature type" className={selectClass} value={presets[featureKey]} onChange={e => updatePreset(featureKey, e.target.value)}><option value="">Select feature type</option>{features.map(value => <option key={value}>{value}</option>)}{presets[featureKey] && !features.includes(presets[featureKey]) && <option>{presets[featureKey]}</option>}</select></label>
-            <Input aria-label="Custom capture feature type" className="bg-slate-900 text-white" placeholder="Or type your own feature type" value={presets[featureKey]} onChange={e => updatePreset(featureKey, e.target.value)} />
-            <label className="block space-y-1 text-sm"><span>Layer type</span><select aria-label="Capture layer type" className={selectClass} value={presets.rockLayerType} onChange={e => updatePreset("rockLayerType", e.target.value)}><option value="">Select layer type</option>{ROCK_LAYER_OPTIONS.map(value => <option key={value}>{value}</option>)}{presets.rockLayerType && !ROCK_LAYER_OPTIONS.includes(presets.rockLayerType) && <option>{presets.rockLayerType}</option>}</select></label>
-            <Input aria-label="Custom capture layer type" className="bg-slate-900 text-white" placeholder="Or type your own layer type" value={presets.rockLayerType} onChange={e => updatePreset("rockLayerType", e.target.value)} />
-            <label className="block space-y-1 text-sm"><span>Project</span><select aria-label="Capture project" className={selectClass} value={String(resolveDatasetId(presets.datasetId, localDatasets) ?? "")} onChange={e => updatePreset("datasetId", e.target.value)}><option value="">Uncategorized</option>{presets.datasetId && !allFolders.some((folder: any) => String(folder.id) === String(resolveDatasetId(presets.datasetId, localDatasets))) && <option value={String(resolveDatasetId(presets.datasetId, localDatasets))}>Saved project (unavailable)</option>}{allFolders.map((folder: any) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></label>
+            <label className="block space-y-1 text-sm"><span>Feature type</span><select aria-label="Capture feature type" className={selectClass} value={presets[featureKey]} onChange={async e => await updatePreset(featureKey, e.target.value)}><option value="">Select feature type</option>{features.map(value => <option key={value}>{value}</option>)}{presets[featureKey] && !features.includes(presets[featureKey]) && <option>{presets[featureKey]}</option>}</select></label>
+            <Input aria-label="Custom capture feature type" className="bg-slate-900 text-white" placeholder="Or type your own feature type" value={presets[featureKey]} onChange={async e => await updatePreset(featureKey, e.target.value)} />
+            <label className="block space-y-1 text-sm"><span>Layer type</span><select aria-label="Capture layer type" className={selectClass} value={presets.rockLayerType} onChange={async e => await updatePreset("rockLayerType", e.target.value)}><option value="">Select layer type</option>{ROCK_LAYER_OPTIONS.map(value => <option key={value}>{value}</option>)}{presets.rockLayerType && !ROCK_LAYER_OPTIONS.includes(presets.rockLayerType) && <option>{presets.rockLayerType}</option>}</select></label>
+            <Input aria-label="Custom capture layer type" className="bg-slate-900 text-white" placeholder="Or type your own layer type" value={presets.rockLayerType} onChange={async e => await updatePreset("rockLayerType", e.target.value)} />
+            <label className="block space-y-1 text-sm"><span>Project</span><select aria-label="Capture project" className={selectClass} value={String(resolveDatasetId(presets.datasetId, localDatasets) ?? "")} onChange={async e => await updatePreset("datasetId", e.target.value)}><option value="">Uncategorized</option>{presets.datasetId && !allFolders.some((folder: any) => String(folder.id) === String(resolveDatasetId(presets.datasetId, localDatasets))) && <option value={String(resolveDatasetId(presets.datasetId, localDatasets))}>Saved project (unavailable)</option>}{allFolders.map((folder: any) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></label>
           </div>;
         }}
-        onCapture={(capture: StrikeDipCapture) => {
+        onCapture={async (capture: StrikeDipCapture) => {
           if (presets.datasetId && !allFolders.some((folder: any) => String(folder.id) === String(resolveDatasetId(presets.datasetId, localDatasets)))) {
             toast({ title: "Choose an available project", description: "The preset project is unavailable. Select a project or Uncategorized before capturing.", variant: "destructive" });
             return false;
@@ -465,7 +468,7 @@ export default function StrikeDipPage() {
               featureType: presets.lineFeature,
               rockLayerType: presets.rockLayerType,
             };
-            return addMeasurementWithGps(m, "Lineation captured", `Azimuth ${capture.trendDegrees}° / Plunge ${capture.plungeDegrees}°`, false);
+            return await addMeasurementWithGps(m, "Lineation captured", `Azimuth ${capture.trendDegrees}° / Plunge ${capture.plungeDegrees}°`, false);
           }
           const m: StrikeDipMeasurement = {
             ...blankMeasurement(resolveDatasetId(presets.datasetId, localDatasets) || null),
@@ -477,7 +480,7 @@ export default function StrikeDipPage() {
             dip: String(capture.dipDegrees),
             dipDir: `${capture.dipDirectionDegrees.toString().padStart(3, "0")}° ${deriveDipDir(String(capture.strikeDegrees))}`,
           };
-          return addMeasurementWithGps(m, "Measurement captured", `Strike ${m.strike}° / Dip ${m.dip}°`, false);
+          return await addMeasurementWithGps(m, "Measurement captured", `Strike ${m.strike}° / Dip ${m.dip}°`, false);
         }}
       />
 

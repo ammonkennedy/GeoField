@@ -1,4 +1,4 @@
-import { readDurableArray, writeDurableArray } from "./durable-storage.ts";
+import { readRecordArray as readDurableArray, writeRecordArray } from "./record-storage.ts";
 
 export interface PlannedSite {
   id: string;
@@ -26,7 +26,7 @@ export interface Trip {
 }
 export const TRIPS_UPDATED = "trips-updated";
 const KEY = "geofield_trips";
-export function loadTrips(includeDeleted = false): Trip[] {
+export async function initializeTripRecords() {
   const trips = readDurableArray<Trip>(KEY);
   // Previously local-only trips must upload once, including trips with no sites.
   const migrated = trips.map((trip) =>
@@ -35,15 +35,17 @@ export function loadTrips(includeDeleted = false): Trip[] {
       : trip,
   );
   if (migrated.some((trip, i) => trip !== trips[i]))
-    writeDurableArray(KEY, migrated);
-  return migrated.filter((trip) => includeDeleted || !trip.deletedAt);
+    await writeRecordArray(KEY, migrated);
 }
-export function storeTrips(trips: Trip[]) {
-  writeDurableArray(KEY, trips);
+export function loadTrips(includeDeleted = false): Trip[] {
+  return readDurableArray<Trip>(KEY).filter(trip=>includeDeleted || !trip.deletedAt);
+}
+export async function storeTrips(trips: Trip[]) {
+  await writeRecordArray(KEY, trips);
   window.dispatchEvent(new Event(TRIPS_UPDATED));
 }
 /** Merge explicit edits into current storage; an omitted trip is not a deletion. */
-export function saveTrips(trips: Trip[]) {
+export async function saveTrips(trips: Trip[]) {
   const current = loadTrips(true);
   const next = new Map(current.map((trip) => [trip.id, trip]));
   for (const trip of trips) {
@@ -56,9 +58,9 @@ export function saveTrips(trips: Trip[]) {
       updatedAt: new Date().toISOString(),
     });
   }
-  storeTrips([...next.values()]);
+  await storeTrips([...next.values()]);
 }
-export function deleteTripRecord(id: string) {
+export async function deleteTripRecord(id: string) {
   const trip = loadTrips().find((item) => item.id === id);
-  if (trip) saveTrips([{ ...trip, deletedAt: new Date().toISOString() }]);
+  if (trip) await saveTrips([{ ...trip, deletedAt: new Date().toISOString() }]);
 }

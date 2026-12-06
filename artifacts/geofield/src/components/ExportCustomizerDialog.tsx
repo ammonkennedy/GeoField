@@ -98,9 +98,9 @@ export function ExportCustomizerDialog({
 
   const handleOpenChange = (value: boolean) => onOpenChange(value);
 
-  const setDefault = (group?: ExportSheetGroup) => {
+  const setDefault = async (group?: ExportSheetGroup) => {
     try {
-      saveExportDefault({
+      await saveExportDefault({
         key: defaultKey(group?.key ?? configKey),
         columns: group?.columns ?? columns,
         customRows: group?.customRows ?? customRows,
@@ -246,7 +246,7 @@ export function ExportCustomizerDialog({
           </div>
 
           {defaultStatus && <p role="status" className="text-sm text-primary">{defaultStatus}</p>}
-          {!grouped && <Button type="button" variant="outline" onClick={() => setDefault()}>Set default</Button>}
+          {!grouped && <Button type="button" variant="outline" onClick={async () => await setDefault()}>Set default</Button>}
 
           {/* Sheet name */}
           {!grouped && <div className="space-y-1.5">
@@ -390,7 +390,7 @@ export function ExportCustomizerDialog({
                     {isOpen && (
                       <div className="space-y-2 border-t bg-muted/20 p-3">
                         <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
-                          <Button type="button" variant="outline" size="sm" onClick={() => setDefault(group)}>Set default</Button>
+                          <Button type="button" variant="outline" size="sm" onClick={async () => await setDefault(group)}>Set default</Button>
                           <Button type="button" variant="outline" size="sm" onClick={() => setGroups(current => current.map(item => item.key === group.key ? { ...item, orientation: (item.orientation ?? orientation) === "normal" ? "transposed" : "normal" } : item))}>
                             {(group.orientation ?? orientation) === "normal" ? "Records as rows" : "Parameters as rows"}
                           </Button>

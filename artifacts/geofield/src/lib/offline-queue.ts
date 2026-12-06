@@ -15,7 +15,7 @@ export interface QueuedSample {
     fields: Record<string, any>;
   };
 }
-import { readDurableArray, writeDurableArray } from "./durable-storage.ts";
+import { readRecordArray as readDurableArray, writeRecordArray } from "./record-storage.ts";
 
 const QUEUE_KEY = "geofield_offline_queue";
 export const QUEUE_UPDATED_EVENT = "offline-queue-updated";
@@ -24,14 +24,14 @@ export function getQueue(includeDeleted = false): QueuedSample[] {
   return readDurableArray<QueuedSample>(QUEUE_KEY).filter((item) => includeDeleted || !item.deletedAt);
 }
 
-export function setQueue(queue: QueuedSample[]) {
-  writeDurableArray(QUEUE_KEY, queue);
+export async function setQueue(queue: QueuedSample[]) {
+  await writeRecordArray(QUEUE_KEY, queue);
   window.dispatchEvent(new CustomEvent(QUEUE_UPDATED_EVENT));
 }
 
-export function enqueue(payload: QueuedSample["payload"], targetId?: string, baseUpdatedAt?: string): QueuedSample {
+export async function enqueue(payload: QueuedSample["payload"], targetId?: string, baseUpdatedAt?: string): Promise<QueuedSample> {
   const existing = targetId ? getQueue(true).find((item) => item.targetId === targetId) : undefined;
-  if (existing) { updateQueuedSample(existing.queuedId, payload); return { ...existing, payload }; }
+  if (existing) { await updateQueuedSample(existing.queuedId, payload); return { ...existing, payload }; }
   const item: QueuedSample = {
     targetId,
     baseUpdatedAt,
@@ -39,11 +39,11 @@ export function enqueue(payload: QueuedSample["payload"], targetId?: string, bas
     queuedAt: new Date().toISOString(),
     payload,
   };
-  setQueue([...getQueue(true), item]);
+  await setQueue([...getQueue(true), item]);
   return item;
 }
 
-export function updateQueuedSample(queuedId: string, payload: QueuedSample["payload"], expected?: QueuedSample) {
+export async function updateQueuedSample(queuedId: string, payload: QueuedSample["payload"], expected?: QueuedSample) {
   const current = getQueue(true);
   const latest = current.find(item => item.queuedId === queuedId);
   if (latest?.deletedAt) throw new Error("This sample was deleted while the sheet was open. Your draft has not overwritten the deletion.");
@@ -52,11 +52,11 @@ export function updateQueuedSample(queuedId: string, payload: QueuedSample["payl
   }
   if (!latest) {
     const saved = getCachedCloudSamples().find(sample => String(sample.id) === String(expected?.targetId ?? queuedId));
-    if (saved) enqueue(payload, String(saved.id), expected && sameSampleAfterUpload(saved, expected.payload) ? saved.updatedAt : undefined);
-    else enqueue({ ...payload, sampleId: `${payload.sampleId} (recovered edit)` });
+    if (saved) await enqueue(payload, String(saved.id), expected && sameSampleAfterUpload(saved, expected.payload) ? saved.updatedAt : undefined);
+    else await enqueue({ ...payload, sampleId: `${payload.sampleId} (recovered edit)` });
     return;
   }
-  setQueue(
+  await setQueue(
     current.map((item) =>
       item.queuedId === queuedId
         ? { ...item, payload }
@@ -65,16 +65,16 @@ export function updateQueuedSample(queuedId: string, payload: QueuedSample["payl
   );
 }
 
-export function removeFromQueue(queuedId: string) {
-  setQueue(getQueue(true).filter((q) => q.queuedId !== queuedId));
+export async function removeFromQueue(queuedId: string) {
+  await setQueue(getQueue(true).filter((q) => q.queuedId !== queuedId));
 }
 
-export function deleteQueuedSample(queuedId: string) {
-  setQueue(getQueue(true).map((item) => item.queuedId === queuedId ? { ...item, deletedAt: new Date().toISOString() } : item));
+export async function deleteQueuedSample(queuedId: string) {
+  await setQueue(getQueue(true).map((item) => item.queuedId === queuedId ? { ...item, deletedAt: new Date().toISOString() } : item));
 }
 
 /** Repair a link even if storage failed after the dataset's cloud ID was saved. */
-export function reconcileQueuedDatasetIds(datasets: Array<{ id: number | string; cloudId?: string }>) {
+export async function reconcileQueuedDatasetIds(datasets: Array<{ id: number | string; cloudId?: string }>) {
   const ids = new Map(datasets.filter((item) => item.cloudId).map((item) => [String(item.id), item.cloudId!]));
   let changed = false;
   const queue = getQueue(true).map((item) => {
@@ -83,5 +83,5 @@ export function reconcileQueuedDatasetIds(datasets: Array<{ id: number | string;
     changed = true;
     return { ...item, payload: { ...item.payload, folderId: cloudId } };
   });
-  if (changed) setQueue(queue);
+  if (changed) await setQueue(queue);
 }

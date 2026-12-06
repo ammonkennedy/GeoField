@@ -64,7 +64,7 @@ export function MeasurementRow({
   index: number;
   allFolders: Array<{ id: number | string; name: string; isLocal?: boolean }>;
   initiallyOpen?: boolean;
-  onChange: (m: Partial<StrikeDipMeasurement>) => boolean | void;
+  onChange: (m: Partial<StrikeDipMeasurement>) => boolean | void | Promise<boolean | void>;
   onDelete: () => void;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
@@ -95,7 +95,7 @@ export function MeasurementRow({
     if (!account || getStorageAccountId() !== account) throw new Error("Account changed. Please reopen this photo.");
     const latest = loadMeasurements().find(item => item.id === measurement.id);
     if (!latest || latest.photoKey !== measurement.photoKey || latest.photoLocalKey !== measurement.photoLocalKey) throw new Error("The photo changed while editing. Please reopen it.");
-    if (onChange({ photo: undefined, photoKey: null, photoLocalKey: stored.storageKey, photoUploadId: crypto.randomUUID() }) === false) throw new Error("Could not save your edited photo. Please try again.");
+    if (await onChange({ photo: undefined, photoKey: null, photoLocalKey: stored.storageKey, photoUploadId: crypto.randomUUID() }) === false) throw new Error("Could not save your edited photo. Please try again.");
   };
 
   const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -112,7 +112,7 @@ export function MeasurementRow({
       const stored = await storeMediaDataUrl({ kind: "photo", dataUrl, fileName: file.name, mimeType: "image/jpeg" });
       if (!accountId || getStorageAccountId() !== accountId) return;
       const latest = loadMeasurements().find((item) => item.id === measurement.id);
-      if (latest) onChange({ photo: undefined, photoKey: null, photoCaption: "", photoLocalKey: stored.storageKey, photoUploadId: crypto.randomUUID() });
+      if (latest) await onChange({ photo: undefined, photoKey: null, photoCaption: "", photoLocalKey: stored.storageKey, photoUploadId: crypto.randomUUID() });
     } catch { photoToast({ title: "Photo could not be saved", description: "Please try again. The previous photo has been kept.", variant: "destructive" }); }
   };
 
@@ -122,8 +122,8 @@ export function MeasurementRow({
       <div className="flex items-center gap-3 bg-gradient-to-r from-primary/5 to-transparent px-4 py-4">
         {/* Photo thumbnail or index badge */}
         {photoUrl ? (
-          <div className="w-10 shrink-0"><LabeledPhoto key={measurement.photoLocalKey || measurement.photoKey || photoUrl} src={photoUrl} alt="Measurement photo" caption={measurement.photoCaption} onEdit={saveEditedPhoto} className="w-10 h-10 object-cover" showPreview={false} onSave={photoCaption => {
-            if (onChange({ photoCaption }) === false) throw new Error("The label could not be saved. Please try again.");
+          <div className="w-10 shrink-0"><LabeledPhoto key={measurement.photoLocalKey || measurement.photoKey || photoUrl} src={photoUrl} alt="Measurement photo" caption={measurement.photoCaption} onEdit={saveEditedPhoto} className="w-10 h-10 object-cover" showPreview={false} onSave={async photoCaption => {
+            if (await onChange({ photoCaption }) === false) throw new Error("The label could not be saved. Please try again.");
           }} /></div>
         ) : (
           <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold shrink-0">
@@ -166,8 +166,8 @@ export function MeasurementRow({
             {!photoUrl && measurement.photoKey && <p className="text-xs text-muted-foreground">Photo saved to your account. Sync when connected to download it here.</p>}
             {photoUrl ? (
               <div className="relative inline-block">
-                <LabeledPhoto key={measurement.photoLocalKey || measurement.photoKey || photoUrl} src={photoUrl} alt="Measurement photo" caption={measurement.photoCaption} onEdit={saveEditedPhoto} className="w-full max-w-xs h-40 object-cover" onSave={photoCaption => {
-                  if (onChange({ photoCaption }) === false) throw new Error("The label could not be saved. Please try again.");
+                <LabeledPhoto key={measurement.photoLocalKey || measurement.photoKey || photoUrl} src={photoUrl} alt="Measurement photo" caption={measurement.photoCaption} onEdit={saveEditedPhoto} className="w-full max-w-xs h-40 object-cover" onSave={async photoCaption => {
+                  if (await onChange({ photoCaption }) === false) throw new Error("The label could not be saved. Please try again.");
                 }} />
                 <button
                   type="button"

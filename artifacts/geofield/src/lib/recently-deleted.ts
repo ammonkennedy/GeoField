@@ -5,13 +5,13 @@ export type LocalDeletedItem = {
   deletedAt: string;
   data: any;
 };
-import { readDurableArray, writeDurableArray } from "./durable-storage.ts";
+import { readRecordArray as readDurableArray, writeRecordArray } from "./record-storage.ts";
 
 const KEY = "geofield_recently_deleted";
 export const RECENTLY_DELETED_UPDATED_EVENT = "recently-deleted-updated";
 
-function save(items: LocalDeletedItem[]) {
-  writeDurableArray(KEY, items);
+async function save(items: LocalDeletedItem[]) {
+  await writeRecordArray(KEY, items);
   window.dispatchEvent(new CustomEvent(RECENTLY_DELETED_UPDATED_EVENT));
 }
 
@@ -19,11 +19,11 @@ export function getLocalDeletedItems(): LocalDeletedItem[] {
   return readDurableArray<LocalDeletedItem>(KEY);
 }
 
-export function archiveLocalItem(kind: LocalDeletedItem["kind"], name: string, data: any) {
+export async function archiveLocalItem(kind: LocalDeletedItem["kind"], name: string, data: any) {
   const deletedAt = new Date().toISOString();
-  save([...getLocalDeletedItems(), { trashId: `${kind}_${Date.now()}_${Math.random()}`, kind, name, deletedAt, data }]);
+  await save([...getLocalDeletedItems(), { trashId: `${kind}_${Date.now()}_${Math.random()}`, kind, name, deletedAt, data }]);
 }
 
-export function removeLocalDeletedItem(trashId: string) {
-  save(getLocalDeletedItems().filter((item) => item.trashId !== trashId));
+export async function removeLocalDeletedItem(trashId: string) {
+  await save(getLocalDeletedItems().filter((item) => item.trashId !== trashId));
 }

@@ -14,9 +14,9 @@ export async function syncStereonets(accountId: string) {
       check();
       return loadStereonets(true);
     },
-    save: (nets) => {
+    save: async (nets) => {
       check();
-      storeStereonets(nets);
+      await storeStereonets(nets);
     },
     put: (s) => putStereonetCloudObject(s, s, accountId),
     get: (s) => getStereonetCloudObject(s, accountId),

@@ -10,7 +10,7 @@ async function syncAccountPreferencesNow(account: string) {
   const preset = loadAccountPreferences().find(item => item.key === 'clinometer:datasetId' && item.pending);
   if (preset && Number(preset.value) < 0) {
     const resolved = resolveDatasetId(preset.value as string, getLocalDatasets(true));
-    if (!(Number(resolved) < 0)) writeAccountPreference(preset.key, resolved == null ? '' : String(resolved));
+    if (!(Number(resolved) < 0)) await writeAccountPreference(preset.key, resolved == null ? '' : String(resolved));
   }
   await syncPreferenceRecords({
     check, load: () => loadAccountPreferences().filter(item => !(item.key === 'clinometer:datasetId' && Number(item.value) < 0)), acknowledge: acknowledgePreference, merge: mergeAccountPreferences,

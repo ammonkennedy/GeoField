@@ -1,8 +1,11 @@
+import { IDBFactory } from 'fake-indexeddb';
+import { initializeRecordStorage } from '../src/lib/record-storage.ts';
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { applyDefaultColumns, loadExportDefault, saveExportDefault } from "../src/lib/export-defaults.ts";
 
-test("export defaults persist independently by type and account, including layout and rows", () => {
+test("export defaults persist independently by type and account, including layout and rows", async () => {
+  Object.defineProperty(globalThis,'indexedDB',{configurable:true,value:new IDBFactory()});
   const values = new Map<string, string>();
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
     get length() { return values.size; }, key: (i: number) => [...values.keys()][i] ?? null,
@@ -11,15 +14,15 @@ test("export defaults persist independently by type and account, including layou
     removeItem: (key: string) => values.delete(key),
   } });
   const account = (id: string) => values.set("geofield-account:pool", JSON.stringify({ user: { id } }));
-  account("a");
+  account("a"); await initializeRecordStorage();
   const water = { key: "water", columns: [{ key: "ph", label: "Acidity", enabled: false }], customRows: [{ id: "1", text: "Field work" }], orientation: "transposed" as const };
-  saveExportDefault(water);
-  saveExportDefault({ ...water, key: "rock", orientation: "normal" });
+  await saveExportDefault(water);
+  await saveExportDefault({ ...water, key: "rock", orientation: "normal" });
   assert.deepEqual(loadExportDefault("water"), water);
   assert.equal(loadExportDefault("rock")?.orientation, "normal");
-  account("b");
+  account("b"); await initializeRecordStorage();
   assert.equal(loadExportDefault("water"), undefined);
-  account("a");
+  account("a"); await initializeRecordStorage();
   assert.deepEqual(loadExportDefault("water"), water);
 });
 

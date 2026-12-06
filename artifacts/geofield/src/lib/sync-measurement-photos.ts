@@ -70,7 +70,7 @@ export async function downloadMeasurementPhotos(accountId: string) {
       const cached = await cacheMeasurementPhoto(item, photoStore(accountId));
       assertStorageAccount(accountId);
       if (cached === item) continue;
-      saveMeasurements(
+      await saveMeasurements(
         loadMeasurements(true).map((latest) =>
           latest.id === item.id &&
           latest.photoKey === item.photoKey &&
