@@ -71,7 +71,7 @@ export function validateSnapshot(value: unknown): NetSnapshot {
     new Set(n.groups.map((g) => g.id)).size !== n.groups.length
   )
     throw new Error(
-      "Stereonet data could not be verified. Local data has been preserved.",
+      "Stereograph data could not be verified. Local data has been preserved.",
     );
   return s;
 }
@@ -103,7 +103,7 @@ export async function syncNetRecords(store: Store) {
         JSON.stringify(JSON.parse(JSON.stringify(snapshot)))
       )
         throw new Error(
-          "Cloud did not confirm the stereonet. Local edits remain pending.",
+          "Cloud did not confirm the stereograph. Local edits remain pending.",
         );
       await store.save(
         store
@@ -170,7 +170,7 @@ export async function syncNetRecords(store: Store) {
     throw new AggregateError(
       errors,
       errors
-        .map((e) => (e instanceof Error ? e.message : "Stereonet sync failed."))
+        .map((e) => (e instanceof Error ? e.message : "Stereograph sync failed."))
         .slice(0, 3)
         .join(" "),
     );

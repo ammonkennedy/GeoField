@@ -30,7 +30,7 @@ export async function syncStereonets(accountId: string) {
         );
         if (s.revision !== object.revision || s.parent !== object.parent)
           throw new Error(
-            "Stereonet revision does not match the cloud object.",
+            "Stereograph revision does not match the cloud object.",
           );
         result.push(s);
       }

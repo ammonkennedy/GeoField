@@ -100,6 +100,7 @@ function Router() {
       <Route path="/notes">
         <AccessibleRoute component={FieldNotesPage} />
       </Route>
+      <Route path="/stereographs"><AccountRoute component={StereonetsPage} /></Route>
       <Route path="/stereonets"><AccountRoute component={StereonetsPage} /></Route>
       <Route path="/track">
         <AccountRoute component={TrackPage} />

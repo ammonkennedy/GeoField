@@ -1,3 +1,4 @@
+import { trackLocationError } from './track-location-errors';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { BackgroundGeolocationPlugin } from '@capacitor-community/background-geolocation';
 const BackgroundLocation = registerPlugin<BackgroundGeolocationPlugin>('BackgroundGeolocation');
@@ -22,7 +23,7 @@ export async function watchTrackLocation(
     backgroundMessage: 'Tap to open GeoField. Use Stop tracking to finish your walk.',
     requestPermissions: true, stale: false, distanceFilter: 3,
   }, (location, failure) => {
-    if (failure) { error({ code: failure.code === 'NOT_AUTHORIZED' ? 1 : failure.code ? 2 : 4, message: failure.message }); return; }
+    if (failure) { error(trackLocationError(failure, Capacitor.getPlatform())); return; }
     if (!location || location.time === null) return;
     success({ timestamp: location.time, coords: {
       latitude: location.latitude, longitude: location.longitude, accuracy: location.accuracy,

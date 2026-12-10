@@ -7,7 +7,7 @@ export interface StereonetCloudObject {
 }
 const safe = (id: string) => {
   if (!/^[\w-]{1,150}$/.test(id))
-    throw new Error("Invalid stereonet revision.");
+    throw new Error("Invalid stereograph revision.");
   return id;
 };
 async function prefix(accountId: string) {
@@ -18,7 +18,7 @@ async function prefix(accountId: string) {
     !session.identityId ||
     session.tokens?.accessToken?.payload.sub !== accountId
   )
-    throw new Error("Sign in to sync your stereonets.");
+    throw new Error("Sign in to sync your stereographs.");
   return `media/${session.identityId}/stereonets/`;
 }
 function file(object: StereonetCloudObject) {

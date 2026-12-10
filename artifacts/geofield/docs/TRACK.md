@@ -92,3 +92,10 @@ Storage quota regression: with Vite running on 127.0.0.1:5194, run
 The test uses a disposable browser context, migrates 12,000 points, fills only
 fixture localStorage, and checks recording, reload, account isolation, failed
 database writes, and deletion tombstones. This is not physical-device validation.
+
+### GPS callback recovery (December 2026)
+Uncoded iOS location callback errors are recoverable: keep the watcher, report a
+GPS interruption, and resume on a fresh fix in a new segment. Explicit permission
+denial, rejected initialization and Android service-start failure still stop.
+A storage-write failure also stops recording to avoid claiming unsaved points are
+safe. Force-close/reload preserves committed points but does not restart recording.

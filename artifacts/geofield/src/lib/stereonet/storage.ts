@@ -42,7 +42,7 @@ export async function saveStereonet(net: Stereonet, accountId: string | null) {
       old.cloudRevision !== net.cloudRevision)
   )
     throw new Error(
-      "This stereonet changed in another window or sync. Reopen it before editing. Your draft is still displayed.",
+      "This stereograph changed in another window or sync. Reopen it before editing. Your draft is still displayed.",
     );
   const saved = {
     ...net,

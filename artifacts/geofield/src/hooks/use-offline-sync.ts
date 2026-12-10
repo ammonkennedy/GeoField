@@ -126,7 +126,7 @@ function getPendingSyncItems(accountId = "") {
     ...loadMeasurements(true).filter(record => record.localRevision).map(record => item("Measurement", record.id, record.label?.trim() || (record.measurementType === "lineation" ? "Lineation" : "Strike and Dip"), record.deletedAt, record.datasetId)),
     ...getPendingLocalDatasets().map(record => item("Project", record.id, record.name, record.deletedAt)),
     ...loadTracks(true).filter(record => record.localRevision && record.id !== trackingStatus().activeId).map(record => item("Track", record.id, record.name, record.deletedAt)),
-    ...loadStereonets(true).filter(record => record.localRevision).map(record => item("Stereonet", record.id, record.name, record.deletedAt)),
+    ...loadStereonets(true).filter(record => record.localRevision).map(record => item("Stereograph", record.id, record.name, record.deletedAt)),
     ...loadTrips(true).filter(record => record.localRevision).map(record => item("Trip", record.id, record.name, record.deletedAt, record.datasetId)),
     ...loadFieldNotes(accountId).filter(record => record.localRevision).map(record => item("Note", record.id, record.title || "Untitled note", record.deletedAt)),
     ...loadNoteFolders(accountId).filter(record => record.localRevision).map(record => item("Note folder", record.id, record.name, record.deletedAt)),

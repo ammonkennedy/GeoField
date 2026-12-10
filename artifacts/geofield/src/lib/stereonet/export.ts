@@ -116,7 +116,7 @@ export async function exportStereonet(
   format: "png" | "pdf" | "csv",
   items: NetMeasurement[] = plottedMeasurements(net).items,
 ) {
-  const baseName = net.name.replace(/[^\p{L}\p{N}_-]/gu, "_") || "Stereonet";
+  const baseName = net.name.replace(/[^\p{L}\p{N}_-]/gu, "_") || "Stereograph";
   if (format === "csv")
     return saveFile(
       new Blob([stereonetCsv(net)], { type: "text/csv;charset=utf-8" }),
@@ -156,7 +156,7 @@ export async function exportStereonet(
     await new Promise<void>((resolve, reject) => {
       img.onload = () => resolve();
       img.onerror = () =>
-        reject(new Error("Could not render stereonet export."));
+        reject(new Error("Could not render stereograph export."));
       img.src = url;
     });
     const canvas = document.createElement("canvas");
@@ -170,7 +170,7 @@ export async function exportStereonet(
     const blob = await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob(
         (b) =>
-          b ? resolve(b) : reject(new Error("Could not encode stereonet.")),
+          b ? resolve(b) : reject(new Error("Could not encode stereograph.")),
         format === "pdf" ? "image/jpeg" : "image/png",
         0.95,
       ),

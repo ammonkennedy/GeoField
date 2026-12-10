@@ -29,12 +29,14 @@ export function StereonetPlot({
   net,
   items,
   analysis,
+  cylindricalFit,
   onSelect,
   svgRef,
 }: {
   net: Stereonet;
   items: NetMeasurement[];
   analysis?: NetAnalysis;
+  cylindricalFit?: Vec[];
   onSelect?: (id: string) => void;
   svgRef: React.RefObject<SVGSVGElement | null>;
 }) {
@@ -72,7 +74,7 @@ export function StereonetPlot({
         className="w-full max-w-2xl mx-auto bg-white rounded-xl"
         style={{ touchAction: "pan-y pinch-zoom" }}
         role="img"
-        aria-label={`${net.name}, lower hemisphere equal-area stereonet`}
+        aria-label={`${net.name}, lower hemisphere equal-area stereograph`}
         onPointerDown={(e) => {
           if (pointers.current.size && gesture.current)
             gesture.current.moved = true;
@@ -135,6 +137,15 @@ export function StereonetPlot({
                   fill="none"
                 />
               ))}
+            {net.display === "poles" && cylindricalFit && (
+              <path
+                d={path(cylindricalFit)}
+                stroke="#172033"
+                strokeWidth="2.5"
+                fill="none"
+                aria-label="Cylindrical Best Fit"
+              />
+            )}
             {items.map((m) => {
               const group = net.groups.find((g) => g.id === m.groupId)!;
               const [x, y] = project(measurementVector(m)),

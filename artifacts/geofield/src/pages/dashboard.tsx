@@ -503,7 +503,7 @@ export default function Dashboard() {
       <Dialog open={deleteProjectOpen} onOpenChange={open => { if (!deletingProject) setDeleteProjectOpen(open); }}>
         <DialogContent>
           <DialogHeader><DialogTitle>Delete {activeFolder?.name || 'project'}?</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">Delete only the project and keep its contents as uncategorized, or delete the project and all its samples, measurements, tracks, trips and saved stereonets. Deleted items can be restored in Recently Deleted.</p>
+          <p className="text-sm text-muted-foreground">Delete only the project and keep its contents as uncategorized, or delete the project and all its samples, measurements, tracks, trips and saved stereographs. Deleted items can be restored in Recently Deleted.</p>
           <div className="flex flex-col gap-2">
             <Button variant="outline" disabled={deletingProject} onClick={() => confirmDeleteProject('project-only')}>Project only</Button>
             <Button variant="destructive" disabled={deletingProject} onClick={() => confirmDeleteProject('delete-data')}>Delete data</Button>

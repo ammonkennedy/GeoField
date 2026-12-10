@@ -55,7 +55,7 @@ export function newStereonet(name: string): Stereonet {
   const now = new Date().toISOString();
   return {
     id: crypto.randomUUID(),
-    name: name.trim() || "Untitled stereonet",
+    name: name.trim() || "Untitled stereograph",
     createdAt: now,
     updatedAt: now,
     north: "magnetic",

@@ -28,11 +28,13 @@ import {
   STEREONETS_UPDATED,
 } from "@/lib/stereonet/storage";
 import {
+  measurementVector,
   newStereonet,
   plottedMeasurements,
   type Stereonet,
   type North,
 } from "@/lib/stereonet/model";
+import { greatCircle, girdle } from "@/lib/stereonet/math";
 import { exportStereonet } from "@/lib/stereonet/export";
 import { getStorageAccountId } from "@/lib/storage-account";
 import {
@@ -61,6 +63,7 @@ export default function StereonetsPage() {
   const [feature, setFeature] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [dataNetId, setDataNetId] = useState<string | null>(null);
+  const [showCylindricalFit, setShowCylindricalFit] = useState(false);
   const [view3D, setView3D] = useState(false);
   const [camera, setCamera] = useState(DEFAULT_NET_CAMERA);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -169,7 +172,7 @@ export default function StereonetsPage() {
   function preserveDraft() {
     if (!net || JSON.stringify(net) === JSON.stringify(savedBase.current))
       return true;
-    return window.confirm("Discard the temporary stereonet changes and continue?");
+    return window.confirm("Discard the temporary stereograph changes and continue?");
   }
   function open(next: Stereonet) {
     if (!preserveDraft()) return false;
@@ -197,6 +200,17 @@ export default function StereonetsPage() {
     () => (net ? plottedMeasurements(net, feature) : { items: [], errors: [] }),
     [net, feature],
   );
+  const cylindricalFit = useMemo(() => {
+    if (!showCylindricalFit || net?.display !== "poles") return null;
+    const poles = plotted.items.filter((m) => m.kind === "plane").map(measurementVector);
+    if (poles.length < 3) return { message: "At least three poles are needed for a cylindrical fit." };
+    try {
+      const { strike, dip } = girdle(poles);
+      return { curve: greatCircle(strike, dip) };
+    } catch {
+      return { message: "The poles need more varied orientations for a cylindrical fit." };
+    }
+  }, [showCylindricalFit, net?.display, plotted.items]);
   async function download(format: "png" | "pdf" | "csv") {
     if (!net || !svgRef.current) return;
     setBusy(true);
@@ -212,7 +226,7 @@ export default function StereonetsPage() {
   return (
     <Layout>
       <div className="mx-auto max-w-5xl space-y-4 pb-8 min-w-0">
-        <h1 className="text-3xl font-bold">Stereonets</h1>
+        <h1 className="text-3xl font-bold">Stereographs</h1>
         {error && (
           <p
             role="alert"
@@ -223,7 +237,7 @@ export default function StereonetsPage() {
         )}
         <div className="flex flex-wrap gap-2">
           <select
-            aria-label="Saved stereonet"
+            aria-label="Saved stereograph"
             className={input + " flex-1"}
             value={net?.id ?? ""}
             onChange={(e) => {
@@ -231,7 +245,7 @@ export default function StereonetsPage() {
               if (n) open(n);
             }}
           >
-            <option value="">Open a stereonet…</option>
+            <option value="">Open a stereograph…</option>
             {nets.map((n) => (
               <option key={n.id} value={n.id}>
                 {n.name}
@@ -242,10 +256,10 @@ export default function StereonetsPage() {
             onClick={() => {
               if (!preserveDraft()) return;
               savedBase.current = null;
-              commit(newStereonet("Untitled stereonet"));
+              commit(newStereonet("Untitled stereograph"));
             }}
           >
-            New stereonet
+            New stereograph
           </Button>
         </div>
         <div className={panel}>
@@ -293,7 +307,7 @@ export default function StereonetsPage() {
         </div>
         {!net ? (
           <p className="text-muted-foreground">
-            Create a stereonet or open one saved to your account.
+            Create a stereograph or open one saved to your account.
           </p>
         ) : (
           <>
@@ -339,6 +353,15 @@ export default function StereonetsPage() {
                   />
                   Show grid
                 </label>
+                <label className="flex items-center gap-2 text-sm has-[:disabled]:opacity-50">
+                  <input
+                    type="checkbox"
+                    checked={net.display === "poles" && showCylindricalFit}
+                    disabled={net.display !== "poles"}
+                    onChange={(e) => setShowCylindricalFit(e.target.checked)}
+                  />
+                  Cylindrical Best Fit
+                </label>
               </div>
               {plotted.errors.length > 0 && (
                 <div role="alert" className="text-sm text-amber-800">
@@ -377,22 +400,25 @@ export default function StereonetsPage() {
                   onClick={async () => {
                     if (
                       window.confirm(
-                        `Delete stereonet “${net.name}”? Original GeoField measurements will remain.`,
+                        `Delete stereograph “${net.name}”? Original GeoField measurements will remain.`,
                       ) &&
                       (!savedBase.current || await persist({ ...net, deletedAt: new Date().toISOString() }))
                     )
                       setNet(null);
                   }}
                 >
-                  Delete stereonet
+                  Delete stereograph
                 </Button>
               </div>
               <p role="status" className="text-xs text-muted-foreground">
                 {message}
               </p>
+              {cylindricalFit?.message && (
+                <p role="status" className="text-sm text-muted-foreground">{cylindricalFit.message}</p>
+              )}
               {view3D
-                ? <Stereonet3DPlot net={net} items={plotted.items} svgRef={svgRef} camera={camera} onCameraChange={setCamera} />
-                : <StereonetPlot net={net} items={plotted.items} svgRef={svgRef} />}
+                ? <Stereonet3DPlot net={net} items={plotted.items} cylindricalFit={cylindricalFit?.curve} svgRef={svgRef} camera={camera} onCameraChange={setCamera} />
+                : <StereonetPlot net={net} items={plotted.items} cylindricalFit={cylindricalFit?.curve} svgRef={svgRef} />}
               <div className="grid grid-cols-3 gap-2">
                 {(["png", "pdf", "csv"] as const).map((f) => (
                   <Button
@@ -415,7 +441,7 @@ export default function StereonetsPage() {
                 <section id="stereonet-measurement-data" className="space-y-3">
                   <h2 className="font-semibold">Measurement data ({net.measurements.length})</h2>
                   {net.measurements.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No measurements in this stereonet.</p>
+                    <p className="text-sm text-muted-foreground">No measurements in this stereograph.</p>
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full text-sm text-left">

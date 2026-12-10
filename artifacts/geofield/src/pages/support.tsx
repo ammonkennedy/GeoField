@@ -73,7 +73,7 @@ export default function SupportPage() {
               </p>
               <h3 className="mt-5 font-semibold">What is deleted and when</h3>
               <p className="mt-2 leading-7 text-muted-foreground">
-                Deletion covers your sign-in account and profile, projects, samples, measurements, location data, trips, tracks, notes, photos, videos, and saved stereonets associated with your account. Requests are completed within 20 days. No account or associated app data is retained after deletion is complete.
+                Deletion covers your sign-in account and profile, projects, samples, measurements, location data, trips, tracks, notes, photos, videos, and saved stereographs associated with your account. Requests are completed within 20 days. No account or associated app data is retained after deletion is complete.
               </p>
               <p className="mt-3 leading-7 text-muted-foreground">
                 Deletion is permanent. Export anything you want to keep before requesting it. Copies you exported or saved outside GeoField Data, such as files in your device’s photo library, remain under your control. Uninstalling the app alone does not delete your account or cloud data.

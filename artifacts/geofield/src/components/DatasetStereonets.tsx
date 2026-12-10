@@ -21,7 +21,7 @@ export function DatasetStereonets({
         setNets(loadStereonets());
         setError("");
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Unable to load stereonets.");
+        setError(e instanceof Error ? e.message : "Unable to load stereographs.");
       }
     };
     refresh();
@@ -36,7 +36,7 @@ export function DatasetStereonets({
     .filter((net) => stereonetInDataset(net, datasetId, localDatasets))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return (
-    <DatasetSection title="Stereonets">
+    <DatasetSection title="Stereographs">
       {error && (
         <p role="alert" className="px-5 pt-4 text-destructive">
           {error}
@@ -45,13 +45,13 @@ export function DatasetStereonets({
       <div className="space-y-3 p-5">
         {!error && !selected.length && (
           <p className="text-sm text-muted-foreground">
-            No stereonets associated with this project yet.
+            No stereographs associated with this project yet.
           </p>
         )}
         {selected.map((net) => (
           <Link
             key={net.id}
-            href={`/stereonets?net=${encodeURIComponent(net.id)}`}
+            href={`/stereographs?net=${encodeURIComponent(net.id)}`}
             className="block rounded-xl border p-4 hover:bg-muted/50"
           >
             <h3 className="font-semibold text-primary">{net.name}</h3>
@@ -61,7 +61,7 @@ export function DatasetStereonets({
               {new Date(net.updatedAt).toLocaleDateString()}
             </p>
             <span className="mt-2 inline-block text-sm text-primary">
-              View stereonet
+              View stereograph
             </span>
           </Link>
         ))}

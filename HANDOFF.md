@@ -365,3 +365,17 @@ checks or scan the entire repository merely to start a new conversation.
 - Added 3D toggle beside Display data. SVG orthographic lower hemisphere uses the same filtered, north-normalized measurements as 2D: plane great circles, pole/lineation rays and endpoints, Schmidt disk above, cardinal directions and optional grids. Drag or arrow keys rotate/tilt; Reset view restores camera. Temporary camera/view state does not alter saved measurements or trigger autosave.
 - PNG/PDF export clones the active SVG, preserving 3D camera, visible data, measurement count/structure labels. 3D image filenames add _3D. CSV retains existing complete metadata semantics. No new dependency or network requirement.
 - 53 stereonet tests passed (including four new geometry/orientation tests); typecheck/build/diff checks passed. Synthetic 24-line SVG rendered and visually inspected with Quick Look. No physical-device gesture/file-sharing test. Native assets copied; no installed build, commit/push or website deployment.
+
+## Dec 5 — Rename visible Stereonet terminology to Stereograph
+- Updated navigation, page/project headings, controls, accessibility labels, default new names, export fallback names, sync/errors, deletion/recovery descriptions and support text. Navigation now uses /stereographs; /stereonets remains a compatible route for existing links. Stored keys, cloud paths, interchange fields and user-created names are preserved.
+- Production build and whitespace checks passed; iOS/Android assets copied. No phone installation or website deployment.
+
+## Dec 6 — Track stops shortly after activation
+- Found native iOS didFailWithError forwards non-denial errors without a code while retaining the watcher; JS incorrectly classified these callbacks as fatal code4 and stopped recording. iOS uncoded callbacks now take the recoverable interruption path. Explicit denial remains fatal; Android uncoded service-start failures retain fatal handling, and rejected watcher initialization still stops safely.
+- Reviewed other stop paths: failed durable point save, denial/startup failure, user Stop/sign-out; reload/process exit loses active in-memory watcher state but committed points remain interrupted. Native iOS background mode and automatic-pause disabling are present. No device logs/repro supplied; this is a confirmed code defect, not confirmation of the user's particular cause.
+- Fixed a prior stereograph-label type narrowing error in the cloud-only trash fallback. 27 track tests, typecheck/build and whitespace check passed; native assets copied. No physical-device recording test, phone installation or website deployment.
+
+## Dec 6 — Unrestricted 3D stereograph rotation
+- Removed pitch clamp; yaw/pitch/roll wrap through full turns. One pointer rotates, two-finger twist or Shift-drag rolls; arrow keys rotate and Shift-left/right rolls. Reset preserved. Pointer cancellation/release resets gesture baseline.
+- Replaced hemisphere outline that assumed an above-horizontal camera with projected convex hemisphere outline; disk renders behind vectors from underneath. Recentered/rescaled geometry so all cardinal labels remain in frame, including upside-down views. Active SVG export preserves resulting orientation.
+- Six geometry tests pass, including pole crossing, full-turn equivalence and frame bounds across pitch/roll. Typecheck/build/diff checks passed. Synthetic rolled underside SVG visually inspected. Native assets copied; no physical-device gesture test, installation or website deployment.
