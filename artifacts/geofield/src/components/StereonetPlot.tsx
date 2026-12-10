@@ -137,7 +137,7 @@ export function StereonetPlot({
                   fill="none"
                 />
               ))}
-            {net.display === "poles" && cylindricalFit && (
+            {cylindricalFit && (
               <path
                 d={path(cylindricalFit)}
                 stroke="#172033"

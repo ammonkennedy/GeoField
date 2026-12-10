@@ -42,7 +42,7 @@ export function Stereonet3DPlot({ net, items, cylindricalFit, svgRef, camera, on
       {net.grid && <g stroke="#bac7d6" strokeWidth="0.55" fill="none">
         {grid.map((v, i) => <path key={i} d={path3d(v.map(diskPoint), camera)} />)}
       </g>}
-      {net.display === 'poles' && cylindricalFit && (
+      {cylindricalFit && (
         <path d={path3d(cylindricalFit.map(diskPoint), camera)} stroke="#172033" strokeWidth="2" fill="none" aria-label="Cylindrical Best Fit" />
       )}
       {items.map(m => {
@@ -93,7 +93,7 @@ export function Stereonet3DPlot({ net, items, cylindricalFit, svgRef, camera, on
       <g fill="none" stroke="#c1cbd6" strokeWidth="0.6">
         {net.grid && mesh.map((v, i) => <path key={i} d={path3d(v, camera)} />)}
       </g>
-      {net.display === 'poles' && cylindricalFit && (
+      {cylindricalFit && (
         <path d={path3d(cylindricalFit, camera)} stroke="#172033" strokeWidth="2" fill="none" />
       )}
       {items.map(m => {

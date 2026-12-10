@@ -200,9 +200,11 @@ export default function StereonetsPage() {
     () => (net ? plottedMeasurements(net, feature) : { items: [], errors: [] }),
     [net, feature],
   );
+  const display = net?.display;
   const cylindricalFit = useMemo(() => {
-    if (!showCylindricalFit || net?.display !== "poles") return null;
+    if (!showCylindricalFit || !display || display === "planes") return null;
     const poles = plotted.items.filter((m) => m.kind === "plane").map(measurementVector);
+    if (poles.length === 0) return null;
     if (poles.length < 3) return { message: "At least three poles are needed for a cylindrical fit." };
     try {
       const { strike, dip } = girdle(poles);
@@ -210,7 +212,7 @@ export default function StereonetsPage() {
     } catch {
       return { message: "The poles need more varied orientations for a cylindrical fit." };
     }
-  }, [showCylindricalFit, net?.display, plotted.items]);
+  }, [showCylindricalFit, display, plotted.items]);
   async function download(format: "png" | "pdf" | "csv") {
     if (!net || !svgRef.current) return;
     setBusy(true);
@@ -353,11 +355,10 @@ export default function StereonetsPage() {
                   />
                   Show grid
                 </label>
-                <label className="flex items-center gap-2 text-sm has-[:disabled]:opacity-50">
+                <label className="flex items-center gap-2 text-sm">
                   <input
                     type="checkbox"
-                    checked={net.display === "poles" && showCylindricalFit}
-                    disabled={net.display !== "poles"}
+                    checked={showCylindricalFit}
                     onChange={(e) => setShowCylindricalFit(e.target.checked)}
                   />
                   Cylindrical Best Fit
