@@ -4,6 +4,7 @@ import {
   newStereonet,
   importMeasurement,
   normalizedMeasurement,
+  automaticStereonetPlot,
 } from "../src/lib/stereonet/model.ts";
 import {
   syncNetRecords,
@@ -53,7 +54,7 @@ test("conversion requires known reference and explicit declination", () => {
     );
   assert.throws(
     () => normalizedMeasurement(m, n.groups[0], "true"),
-    /assumed north/,
+    /north reference is unknown/,
   );
   assert.throws(
     () =>
@@ -183,4 +184,32 @@ test("malformed cloud payloads cannot overwrite good local data", () => {
       net: { ...n, measurements: [{ azimuth: NaN }] },
     }),
   );
+});
+
+
+test("automatic north reference follows visible selections and preserves the saved reference", () => {
+  const net = newStereonet("Mixed references");
+  const base = importMeasurement(original, net.groups[0].id);
+  net.measurements = [
+    { ...base, azimuth: 20, declination: 12 },
+    { ...base, id: "true", north: "true", declination: undefined },
+    { ...base, id: "magnetic", feature: "fault", declination: undefined },
+    { ...base, id: "legacy", north: "unknown", declination: undefined },
+  ];
+
+  const bedding = automaticStereonetPlot(net, ["bedding"]);
+  assert.equal(bedding.net.north, "true");
+  assert.deepEqual(bedding.items.map(({ azimuth }) => azimuth), [32, base.azimuth]);
+  assert.equal(bedding.errors.length, 1);
+
+  const fault = automaticStereonetPlot(net, ["fault"]);
+  assert.equal(fault.net.north, "magnetic");
+  assert.equal(fault.errors.length, 0);
+
+  const combined = automaticStereonetPlot(net, null);
+  assert.equal(combined.net.north, "magnetic");
+  assert.deepEqual(combined.items.map(({ id }) => id), [base.id, "magnetic"]);
+  assert.equal(combined.errors.length, 2);
+  assert.equal(net.north, "magnetic");
+  assert.equal(net.measurements[0].azimuth, 20);
 });

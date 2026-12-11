@@ -4,7 +4,6 @@ import { editCloudDatasetOffline, markProjectDeleted } from "@/lib/local-dataset
 import { formatDateTime24 } from "@/lib/date-time";
 import { ProjectTypeFilter } from "@/components/ProjectTypeFilter";
 import { DatasetSection } from "@/components/DatasetSection";
-import { DatasetStereonets } from "@/components/DatasetStereonets";
 import { loadTrips, TRIPS_UPDATED } from "@/lib/trips";
 import { DatasetTracks } from '@/components/DatasetTracks';
 import { BulkRecords } from "@/components/BulkRecords";
@@ -473,7 +472,6 @@ export default function Dashboard() {
         </DatasetSection>
       )}
 
-      {activeFolder && activeFolderId != null && <DatasetStereonets key={`stereonets-${activeFolderId}`} datasetId={activeFolderId} localDatasets={localDatasets} />}
       {activeFolder && activeFolderId != null && <DatasetTracks key={`tracks-${activeFolderId}`} datasetId={activeFolderId} localDatasets={localDatasets} />}
 
       <ExportDialog

@@ -73,14 +73,14 @@ export function normalizedMeasurement(
   const reference = m.north === "unknown" ? group.assumedNorth : m.north;
   if (!reference)
     throw new Error(
-      `${m.name || m.id}: choose the project’s assumed north reference for this legacy measurement.`,
+      `${m.name || m.id}: the original north reference is unknown.`,
     );
   let azimuth = m.azimuth;
   if (reference !== target) {
     const declination = m.declination ?? group.declination;
     if (!Number.isFinite(declination))
       throw new Error(
-        `${m.name || m.id} uses ${reference} north. Switch the plot to ${reference} north, or enter its declination (east positive) in Projects to convert to ${target} north.`,
+        `${m.name || m.id} needs magnetic declination to convert from ${reference} to ${target} north.`,
       );
     azimuth += target === "true" ? declination! : -declination!;
   }
@@ -149,6 +149,21 @@ export function plottedMeasurements(net: Stereonet, feature: string | string[] |
     }
   }
   return { items, errors };
+}
+
+/** Use the reference that can display the most selected measurements. */
+export function automaticStereonetPlot(net: Stereonet, feature: string[] | null) {
+  const preferred = { net, ...plottedMeasurements(net, feature) };
+  if (!preferred.errors.length) return preferred;
+
+  const alternate: Stereonet = {
+    ...net,
+    north: net.north === "magnetic" ? "true" : "magnetic",
+  };
+  const converted = plottedMeasurements(alternate, feature);
+  return converted.items.length > preferred.items.length
+    ? { net: alternate, ...converted }
+    : preferred;
 }
 
 /** Repair only untouched snapshots made by the old dip-direction-first importer. */
